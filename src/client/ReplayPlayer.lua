@@ -120,6 +120,7 @@ type Piece = {
 	tailRoot: Vector3?, -- the point a dino's tail part sways about, in the car's space
 	leg: string?, -- the dino leg this part swings with
 	legHip: Vector3?, -- the point that leg swings about, in the car's space
+	jawHinge: Vector3?, -- the point a dino's lower jaw part chomps about, in the car's space
 	goneAt: number?, -- clip time it disappears without flying off, for the driver
 }
 
@@ -259,6 +260,7 @@ local function buildDino(
 			local root = part:GetAttribute("TailRoot")
 			local leg = part:GetAttribute("DinoLeg")
 			local hip = part:GetAttribute("LegHip")
+			local hinge = part:GetAttribute("JawHinge")
 			table.insert(pieces, {
 				part = part,
 				offset = part.CFrame,
@@ -266,6 +268,7 @@ local function buildDino(
 				tailRoot = if typeof(root) == "Vector3" then root else nil,
 				leg = if typeof(leg) == "string" then leg else nil,
 				legHip = if typeof(hip) == "Vector3" then hip else nil,
+				jawHinge = if typeof(hinge) == "Vector3" then hinge else nil,
 			})
 		end
 	end
@@ -827,7 +830,14 @@ local function show(now: Playing, dt: number)
 		else
 			local tailRoot = piece.tailRoot
 			local hip = piece.legHip
-			if tailRoot then
+			local hinge = piece.jawHinge
+			if hinge and legs then
+				now.cframes[i] = pose
+					* CFrame.new(hinge)
+					* DinoCars.jawTurn(legs.moves)
+					* CFrame.new(-hinge)
+					* piece.offset
+			elseif tailRoot then
 				now.cframes[i] = pose
 					* CFrame.new(tailRoot)
 					* DinoCars.tailTurn(time)

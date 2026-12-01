@@ -11,7 +11,8 @@ local Style = {}
 export type Bounds = { x: number, y: number, z: number, sx: number, sy: number, sz: number }
 
 -- A block, turned `pitch` degrees about x (its front up). A fang is two
--- wedges coming to a point: `fang` 1 points up, -1 down.
+-- wedges coming to a point: `fang` 1 points up, -1 down. A `jaw` piece swings
+-- on the jaw hinge (Style.jawHinge).
 export type Piece = {
 	name: string,
 	color: string, -- "skin", "stripe", "belly", "mouth", "tooth", "eye" or "dark"
@@ -23,6 +24,7 @@ export type Piece = {
 	sz: number,
 	pitch: number,
 	fang: number?,
+	jaw: boolean?,
 }
 
 -- The park head, in TRexLook's units: from its snout's front at z -18 to the
@@ -32,6 +34,11 @@ local FRONT = -18
 local RAISE = 10.75
 local HINGE_Y, HINGE_Z = -3, 10
 local JAW_OPEN = 22 -- degrees
+-- Chomping while it runs (Style.jawTurn): Degrees is how far a full chomp
+-- shuts the jaw from its open rest, short of the JAW_OPEN that closes it.
+Style.Chomp = {
+	Degrees = 18,
+}
 -- Upper fangs come out of the gum at GUM, all fangs buried ROOT deep.
 local GUM = -3.7
 local ROOT = 0.5
@@ -64,6 +71,7 @@ local function jaw(piece: Piece): Piece
 	piece.y = HINGE_Y + y * math.cos(open) - z * math.sin(open)
 	piece.z = HINGE_Z + y * math.sin(open) + z * math.cos(open)
 	piece.pitch = -JAW_OPEN
+	piece.jaw = true
 	return piece
 end
 
@@ -94,17 +102,35 @@ local function parkHead(): { Piece }
 	return pieces
 end
 
+-- The park head's scale and its frame's middle in hull space.
+local function fit(head: Bounds): (number, number, number, number)
+	local k = head.sz / LENGTH
+	return k, head.x, head.y + head.sy / 2 - RAISE * k, head.z - head.sz / 2 - FRONT * k
+end
+
 -- The head, scaled to the mesh head's length, its snout at the mesh head's
 -- front.
 function Style.head(head: Bounds): { Piece }
-	local k = head.sz / LENGTH
-	local ox, oy, oz = head.x, head.y + head.sy / 2 - RAISE * k, head.z - head.sz / 2 - FRONT * k
+	local k, ox, oy, oz = fit(head)
 	local pieces = parkHead()
 	for _, piece in pieces do
 		piece.x, piece.y, piece.z = ox + piece.x * k, oy + piece.y * k, oz + piece.z * k
 		piece.sx, piece.sy, piece.sz = piece.sx * k, piece.sy * k, piece.sz * k
 	end
 	return pieces
+end
+
+-- The point the jaw pieces swing about, in hull space.
+function Style.jawHinge(head: Bounds): { x: number, y: number, z: number }
+	local k, ox, oy, oz = fit(head)
+	return { x = ox, y = oy + HINGE_Y * k, z = oz + HINGE_Z * k }
+end
+
+-- How far the jaw has turned shut from its open rest, in radians (front up),
+-- at a running leg's `phase` (DinoLegs), one chomp a step. `amount` is how
+-- big the legs swing from 0 to 1: still or flying it hangs open.
+function Style.jawTurn(amount: number, phase: number): number
+	return math.rad(Style.Chomp.Degrees) * math.clamp(amount, 0, 1) * (0.5 - 0.5 * math.cos(phase))
 end
 
 -- The bottom of the back plate, from the shoulders to the tail, as (z, y)

@@ -5,7 +5,8 @@
 -- fangs, and the body, arms, and legs lose their bright texture for the
 -- park's dark green, with its tan chest and dark stripes. Physics and the
 -- pieces that fly off in a crash stay the mesh's. The tail is built by
--- DinoDress.
+-- DinoDress. The lower jaw's parts carry a JawHinge attribute, the point in
+-- hull space they swing about to chomp (DinoCars.jawTurn).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Style = require(ReplicatedStorage.TRexStyle)
@@ -67,8 +68,9 @@ function TRexCar.build(
 		part.BottomSurface = Enum.SurfaceType.Smooth
 		return part
 	end
-	local function dress(pieces: { Style.Piece })
+	local function dress(pieces: { Style.Piece }, hinge: Vector3?)
 		for _, piece in pieces do
+			local first = #parts + 1
 			local at = CFrame.new(piece.x, piece.y, piece.z) * CFrame.Angles(math.rad(piece.pitch), 0, 0)
 			if piece.fang then
 				-- Two wedges back to back, their square sides meeting in the
@@ -85,6 +87,11 @@ function TRexCar.build(
 				part.Name = piece.name
 				part.Size = Vector3.new(piece.sx, piece.sy, piece.sz)
 				place(part, at)
+			end
+			if piece.jaw and hinge then
+				for i = first, #parts do
+					parts[i]:SetAttribute("JawHinge", hinge)
+				end
 			end
 		end
 	end
@@ -103,7 +110,8 @@ function TRexCar.build(
 		end
 	end
 	if head and head:IsA("BasePart") then
-		dress(Style.head(fitted(head)))
+		local hinge = Style.jawHinge(fitted(head))
+		dress(Style.head(fitted(head)), Vector3.new(hinge.x, hinge.y, hinge.z))
 	end
 	if body and body:IsA("BasePart") then
 		dress(Style.body(fitted(body)))

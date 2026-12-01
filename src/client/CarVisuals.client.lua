@@ -377,9 +377,10 @@ end
 
 -- A dino car's fixed look in place of the generated one, welded to the hull.
 -- Its jet flame comes from an unseen part behind its body. Parts with a
--- TailRoot, and each leg with its claw, are welded to a massless pivot instead,
--- on a Weld from the hull that turns each frame. The legs go by the hull's
--- replicated motion, so every client sees them run.
+-- TailRoot or a JawHinge, and each leg with its claw, are welded to a massless
+-- pivot instead, on a Weld from the hull that turns each frame. The legs, and
+-- the T-Rex's chomping jaw, go by the hull's replicated motion, so every
+-- client sees them run.
 local function buildDino(
 	car: Model,
 	look: string,
@@ -424,13 +425,19 @@ local function buildDino(
 	local tailRoot: Vector3? = nil
 	local legParts: { [string]: { BasePart } } = {}
 	local hips: { [string]: Vector3 } = {}
+	local jawParts: { BasePart } = {}
+	local jawHinge: Vector3? = nil
 	for _, part in DinoCars.build(look, mesh, hull.CFrame, folder) do
 		local root = part:GetAttribute("TailRoot")
 		local leg = part:GetAttribute("DinoLeg")
 		local hip = part:GetAttribute("LegHip")
+		local hinge = part:GetAttribute("JawHinge")
 		if typeof(root) == "Vector3" then
 			tailRoot = root
 			table.insert(tailParts, part)
+		elseif typeof(hinge) == "Vector3" then
+			jawHinge = hinge
+			table.insert(jawParts, part)
 		elseif typeof(leg) == "string" and typeof(hip) == "Vector3" then
 			hips[leg] = hip
 			legParts[leg] = legParts[leg] or {}
@@ -441,6 +448,8 @@ local function buildDino(
 	end
 	local tailRest = if tailRoot then CFrame.new(tailRoot) else nil
 	local tail = if tailRest then swingFrom("DinoTailPivot", tailRest, tailParts) else nil
+	local jawRest = if jawHinge then CFrame.new(jawHinge) else nil
+	local jaw = if jawRest then swingFrom("DinoJawPivot", jawRest, jawParts) else nil
 	local legs: { { name: string, weld: Weld, rest: CFrame } } = {}
 	for name, riders in legParts do
 		local rest = CFrame.new(hips[name])
@@ -464,6 +473,9 @@ local function buildDino(
 		DinoLegs.step(moves, speed, airborne, dt)
 		for _, leg in legs do
 			leg.weld.C0 = leg.rest * CFrame.Angles(DinoLegs.angle(moves, leg.name), 0, 0)
+		end
+		if jaw and jawRest then
+			jaw.C0 = jawRest * DinoCars.jawTurn(moves)
 		end
 	end)
 	local nozzle = Instance.new("Part")

@@ -115,6 +115,38 @@ Check.test("the body gets a neck, a tan chest and belly, and stripes over its ba
 	Check.eq(neck.z < BODY.z, true)
 end)
 
+Check.test("the lower jaw, tongue, and lower fangs swing on the jaw hinge", function()
+	local hinge = Style.jawHinge(HEAD)
+	Check.near(hinge.x, HEAD.x, "hinge on the center line")
+	Check.eq(math.abs(hinge.z - HEAD.z) < HEAD.sz / 2, true, "hinge inside the head")
+	local swinging = {}
+	for _, piece in Style.head(HEAD) do
+		if piece.jaw then
+			swinging[piece.name] = true
+			Check.eq(piece.z < hinge.z, true, `{piece.name} in front of the hinge`)
+		end
+	end
+	Check.eq(swinging.Jaw, true)
+	Check.eq(swinging.Tongue, true)
+	Check.eq(swinging.JawFang, true)
+	Check.eq(swinging.Fang, nil, "upper fangs stay on the snout")
+	Check.eq(swinging.Snout, nil)
+end)
+
+Check.test("the jaw chomps shut with each step and hangs open when it stops", function()
+	Check.near(Style.jawTurn(0, math.pi), 0, "stopped or flying: stays open")
+	Check.near(Style.jawTurn(1, 0), 0, "open at the start of a chomp")
+	local shut = Style.jawTurn(1, math.pi)
+	Check.near(shut, math.rad(Style.Chomp.Degrees), "shut halfway through")
+	Check.eq(shut > 0, true, "closes, front up")
+	Check.eq(shut < math.rad(22), true, "never past the closed jaw")
+	Check.near(Style.jawTurn(0.5, math.pi), shut / 2, "smaller chomps going slowly")
+	Check.near(Style.jawTurn(3, math.pi), shut, "no bigger than a full chomp")
+	for phase = -7, 7, 0.5 do
+		Check.eq(Style.jawTurn(1, phase) >= 0, true, "never opens wider than its rest")
+	end
+end)
+
 -- Where a slab's top is at `z`, along its pitch.
 local function topAt(piece: Style.Piece, z: number): number
 	local slope = math.tan(math.rad(piece.pitch))

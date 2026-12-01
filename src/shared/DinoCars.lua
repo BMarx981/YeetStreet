@@ -17,6 +17,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local VelociraptorCar = require(ReplicatedStorage.VelociraptorCar)
 local TriceratopsCar = require(ReplicatedStorage.TriceratopsCar)
 local TRexCar = require(ReplicatedStorage.TRexCar)
+local TRexStyle = require(ReplicatedStorage.TRexStyle)
 local DinoStyle = require(ReplicatedStorage.DinoStyle)
 local DinoDress = require(ReplicatedStorage.DinoDress)
 local DinoLegs = require(ReplicatedStorage.DinoLegs)
@@ -95,6 +96,12 @@ end
 -- `time` seconds.
 function DinoCars.tailTurn(time: number): CFrame
 	return CFrame.Angles(0, DinoStyle.tailSway(time), 0)
+end
+
+-- How far a part with a JawHinge attribute has turned about that hinge,
+-- chomping in step with the legs' `moves` (TRexStyle.jawTurn).
+function DinoCars.jawTurn(moves: DinoLegs.Moves): CFrame
+	return CFrame.Angles(TRexStyle.jawTurn(moves.size / DinoLegs.reach(math.huge), moves.phase), 0, 0)
 end
 
 local function buildLook(look: string, mesh: Model, hullCFrame: CFrame, parent: Instance): { BasePart }
