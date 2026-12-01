@@ -2,9 +2,9 @@
 -- BrontoStyle (ModuleScript) -> ReplicatedStorage.BrontoStyle
 -- Pure proportions for the Brachiosaurus car, in hull space (-z forward),
 -- made to look like Dino Valley's Brontosaurus (Parks/Dino buildFace): a
--- round head of stretched balls in place of the mesh's box, with a snout, a
--- paler jaw, a dark mouth wrapping round between them, blunt peg teeth, and
--- eyes in mounds with lids; and two rows of orange ball scales with dark
+-- blocky head in place of the mesh's box, with the park head's snout, paler
+-- jaw, dark mouth wrapping round between them, blunt peg teeth, and eyes in
+-- mounds with lids; and two rows of orange ball scales with dark
 -- spots between them down its back and up the back of its neck. Its tail's
 -- scales are DinoStyle.tailScales. Each follows its fitted mesh piece, so it
 -- also fits garage previews. DinoDress.blocks builds them.
@@ -28,6 +28,19 @@ export type Block = {
 	jaw: boolean?,
 	round: boolean?,
 }
+
+local function box(
+	name: string,
+	color: string,
+	x: number,
+	y: number,
+	z: number,
+	sx: number,
+	sy: number,
+	sz: number
+): Block
+	return { name = name, color = color, x = x, y = y, z = z, sx = sx, sy = sy, sz = sz, pitch = 0 }
+end
 
 local function ball(
 	name: string,
@@ -54,37 +67,37 @@ local function ball(
 	}
 end
 
--- The park's head, in its own units, its snout level: 36 wide, its snout's
--- tip at z -28 and top at y 7, which sits RAISE over the mesh head's top so
--- the head covers the top of the mesh neck.
+-- The head in its own units: 36 wide, its snout's tip at z -28 and top at
+-- y 7, which sits RAISE over the mesh head's top so the head covers the top
+-- of the mesh neck.
 local WIDTH = 40 -- units across the mesh head
 local FRONT, TOP, RAISE = -28, 7, 3
 
 local function head(): { Block }
 	local blocks = {
-		ball("Snout", "skin", 0, -2, -5, 36, 18, 46),
-		ball("Jaw", "jaw", 0, -9.96, -4.87, 32, 12, 42, -5),
-		-- Tipped so the corners of the mouth rise into a slight smile.
-		ball("Mouth", "mouth", 0, -7.5, -6, 34, 5, 44, 4),
-		ball("Throat", "body", 0, -11, 9.32, 31, 19, 38, 16),
-		-- The back of the skull, over the top of the mesh neck.
-		ball("Crown", "skin", 0, 0, 10, 34, 16, 30),
+		box("Snout", "skin", 0, 0, -8, 36, 14, 40),
+		-- A forehead a step over the snout.
+		box("Cranium", "skin", 0, 1, 13, 36, 16, 20),
+		box("Mouth", "mouth", 0, -8.25, -8, 34, 2.5, 38),
+		box("Jaw", "jaw", 0, -12.5, -7, 33, 6, 38),
+		box("Throat", "body", 0, -12, 14, 32, 14, 20),
 	}
-	for i = 0, 14 do
-		local angle = math.rad(20 + i * 10)
-		table.insert(
-			blocks,
-			ball("Tooth", "tooth", math.cos(angle) * 16, -6.5, -5 - math.sin(angle) * 20.5, 2.2, 3.2, 2)
-		)
+	-- Teeth stick out of the dark mouth, across its front and down its sides.
+	for _, x in { -12, -6, 0, 6, 12 } do
+		table.insert(blocks, box("Tooth", "tooth", x, -8.25, -26.75, 2.5, 2.5, 2.5))
 	end
 	for _, side in { -1, 1 } do
-		table.insert(blocks, ball("Nostril", "dark", side * 5, 2.9, -22, 2.6, 1.4, 3.6, -25))
-		table.insert(blocks, ball("EyeMound", "body", side * 15.5, 0.87, 16.9, 10, 11, 14, 16))
-		table.insert(blocks, ball("Eye", "eye", side * 18.6, 1.15, 15.9, 6.4, 6.4, 6.4))
-		table.insert(blocks, ball("Pupil", "dark", side * 21.34, 1.455, 14.84, 1, 3.8, 3, 16))
-		table.insert(blocks, ball("Glint", "glint", side * 21.25, 2.585, 14.53, 0.8, 0.8, 0.8))
-		table.insert(blocks, ball("UpperLid", "body", side * 18.6, 3.84, 16.67, 7.8, 4.6, 8.8, 16))
-		table.insert(blocks, ball("LowerLid", "body", side * 18.6, -1.83, 15.04, 7.6, 3.6, 8.6, 16))
+		for _, z in { -21, -15.5, -10, -4.5, 1 } do
+			table.insert(blocks, box("Tooth", "tooth", side * 16.5, -8.25, z, 2.5, 2.5, 2.5))
+		end
+		table.insert(blocks, box("Nostril", "dark", side * 6, 7.3, -23, 3, 1, 3))
+		table.insert(blocks, box("EyeMound", "body", side * 17, 2, 14, 6, 12, 12))
+		table.insert(blocks, box("Eye", "eye", side * 19.6, 2, 13, 1.6, 6, 6))
+		table.insert(blocks, box("Pupil", "dark", side * 20.5, 1.8, 12.4, 0.6, 4, 2.4))
+		table.insert(blocks, box("Glint", "glint", side * 20.6, 3.6, 11.3, 0.6, 1.2, 1.2))
+		-- Heavy lids, sleepy like the park's.
+		table.insert(blocks, box("UpperLid", "body", side * 18.3, 6, 13.5, 6.4, 2.4, 7.6))
+		table.insert(blocks, box("LowerLid", "body", side * 18.3, -1.4, 13.5, 6.4, 1.6, 7.6))
 	end
 	return blocks
 end

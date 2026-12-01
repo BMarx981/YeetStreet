@@ -45,13 +45,13 @@ Check.test("the snout reaches the mesh head's front, a little over its top", fun
 	Check.near(snout.sx, HEAD.sx * 0.9, "nearly as wide as the mesh head")
 end)
 
-Check.test("a round head like the park's: snout, paler jaw, dark mouth and throat", function()
+Check.test("a blocky head with the park's parts: snout, paler jaw, dark mouth and throat", function()
 	local head = Style.head(HEAD)
-	for _, name in { "Snout", "Crown", "Jaw", "Mouth", "Throat" } do
+	for _, name in { "Snout", "Cranium", "Jaw", "Mouth", "Throat" } do
 		Check.eq(#named(head, name), 1, name)
 	end
 	for _, block in head do
-		Check.eq(block.round, true, `{block.name} is round`)
+		Check.eq(block.round, nil, `{block.name} is a block`)
 		Check.eq(block.jaw, nil, `{block.name} doesn't chomp`)
 	end
 	local snout, jaw = named(head, "Snout")[1], named(head, "Jaw")[1]
@@ -60,16 +60,21 @@ Check.test("a round head like the park's: snout, paler jaw, dark mouth and throa
 	Check.eq(named(head, "Mouth")[1].color, "mouth")
 end)
 
-Check.test("blunt peg teeth round the front of the mouth", function()
+Check.test("blunt peg teeth round the front of the mouth, showing past it", function()
 	local head = Style.head(HEAD)
 	local teeth = named(head, "Tooth")
 	local snout = named(head, "Snout")[1]
+	local mouth = named(head, "Mouth")[1]
+	local cranium = named(head, "Cranium")[1]
 	Check.eq(#teeth, 15)
 	for _, tooth in teeth do
 		Check.eq(tooth.fang, nil, "not pointed")
 		Check.eq(tooth.sy < tooth.sx * 2, true, "short")
-		Check.eq(tooth.y < snout.y, true, "under the snout")
-		Check.eq(tooth.z < snout.z, true, "toward the front")
+		Check.eq(tooth.y < snout.y - snout.sy / 2, true, "under the snout")
+		Check.eq(tooth.z < cranium.z - cranium.sz / 2, true, "in front of the cranium")
+		local front = tooth.z - tooth.sz / 2 < mouth.z - mouth.sz / 2
+		local side = math.abs(tooth.x - HEAD.x) + tooth.sx / 2 > mouth.sx / 2
+		Check.eq(front or side, true, "sticks out of the mouth")
 	end
 end)
 
