@@ -3977,8 +3977,10 @@ Tuning.Dino = {
 	-- Palm trees dotted about the park (Scatter): Count of them at least Gap
 	-- apart, Edge in from the park's edges, and clear of the brontosaurus
 	-- (BrontoClear from its line, tail to head) and the arrival point. Each
-	-- trunk is solid, bending over by up to Lean at the top; its fronds are
-	-- only for looks. Driving or flying into a tree drops its coconuts onto
+	-- trunk stands at least as tall as halfway up the brontosaurus's neck
+	-- (Bronto.Segments[Neck], halfway between its bottom and top heights),
+	-- plus up to Spread more at random. It is solid, bending over by up to
+	-- Lean at the top; its fronds are only for looks. Driving or flying into a tree drops its coconuts onto
 	-- the car (PropService): an invisible box round the trunk, Hit across so a car
 	-- brushing it counts, and one round the fronds. In the air on a run it
 	-- pays Tuning.Score.TargetPoints["Palm tree"]. Everything is back up
@@ -3990,8 +3992,8 @@ Tuning.Dino = {
 		Edge = 80,
 		BrontoClear = 80,
 		ArrivalClear = 120,
-		MinHeight = 40,
-		MaxHeight = 62,
+		Neck = 5,
+		Spread = 6,
 		Lean = 10,
 		TrunkSize = 4,
 		TrunkSegments = 6,

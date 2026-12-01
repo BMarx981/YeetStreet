@@ -935,13 +935,27 @@ local function hitBox(parent: Instance, size: Vector3, cframe: CFrame)
 	box:SetAttribute("Trigger", true)
 end
 
-local function buildPalm(parent: Instance, x: number, z: number, rng: Rng.Rng)
+-- How high halfway up the brontosaurus's neck is: halfway between the
+-- heights of the path where the neck starts and where it ends.
+local function neckMiddle(): number
+	local B = D.Bronto
+	local planks = Bronto.planks(B.Start, B.Segments, B.Step)
+	local from = 0
+	for i = 1, D.Palms.Neck - 1 do
+		from += B.Segments[i].Length
+	end
+	local _, bottom = Bronto.pointAt(planks, from)
+	local _, top = Bronto.pointAt(planks, from + B.Segments[D.Palms.Neck].Length)
+	return (bottom + top) / 2
+end
+
+local function buildPalm(parent: Instance, x: number, z: number, rng: Rng.Rng, minHeight: number)
 	local P = D.Palms
 	local model = Instance.new("Model")
 	model.Name = "PalmTree"
 	model:SetAttribute("Shatter", true)
 
-	local height = rng.range(P.MinHeight, P.MaxHeight)
+	local height = minHeight + rng.range(0, P.Spread)
 	local heading = rng.range(0, 2 * math.pi)
 	local lean = Vector3.new(math.cos(heading), 0, math.sin(heading)) * P.Lean * rng.range(0.3, 1)
 	local ground = Vector3.new(x, FLOOR, z)
@@ -1033,8 +1047,9 @@ local function buildPalms(
 	}
 	table.insert(keepOut, arrival)
 	local spots = Scatter.points(rng, P.Count, rect, P.Gap, keepOut)
+	local minHeight = neckMiddle()
 	for _, spot in spots do
-		buildPalm(folder, spot.x, spot.z, rng)
+		buildPalm(folder, spot.x, spot.z, rng, minHeight)
 	end
 	return rect, spots
 end
@@ -1472,6 +1487,18 @@ DinoPark.patches = {
 		end
 		local base = at(area, V.X, 0, V.Z) * CFrame.Angles(0, math.rad(V.Heading), 0)
 		buildVent(model, base, Tunnel.volcano(V.Climb :: any, Tuning.City.Tunnels :: any))
+	end,
+	-- The trees stand where they did, as long as the brontosaurus and the
+	-- volcano (the first two keep-outs) have not moved.
+	Palms = function(folder: Folder, area: MapLayout.Area)
+		local json = folder:GetAttribute("Layout")
+		assert(typeof(json) == "string", "Dino: the saved park has no Layout")
+		local layout: Layout = HttpService:JSONDecode(json)
+		local old = folder:FindFirstChild("PalmTrees")
+		if old then
+			old:Destroy()
+		end
+		buildPalms(folder, area, { layout.keepOut[1], layout.keepOut[2] })
 	end,
 }
 

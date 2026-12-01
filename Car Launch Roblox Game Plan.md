@@ -658,8 +658,8 @@ From Dec 1, 2026:
 - [ ] Egg on the spire: an egg sits at the top of the Pterodactyl spire. When a player gets past a set point on the climb, the pterodactyl is alerted, flies over, and carries the player up. The egg hatches into a pterodactyl car for that player. Flying cars (planes, HeliCar, Squad) can't pick up the egg.
 - [ ] Dino car tails: fix the tails so their front edges fit the back of the body.
 - [ ] Tornados: one tornado spawns every 3 minutes, in place of about 3 always up.
-- [ ] Garage car models: show models of the cars you can earn inside the garage.
-- [ ] Taller Dino Valley trees: every tree is at least as tall as halfway up the Bronto's neck, then randomly a few studs higher or lower.
+- [ ] Garage car models: the garage menu shows models of the cars you haven't earned yet.
+- [x] Taller Dino Valley trees: every tree is at least as tall as halfway up the Bronto's neck, then randomly a few studs higher or lower. Done Dec 1: 149 to 155 tall, up from 40 to 62.
 
 ## Decisions
 
