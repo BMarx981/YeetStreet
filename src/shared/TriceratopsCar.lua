@@ -2,8 +2,10 @@
 -- Refines the Studio mesh without changing its body, frill, legs, or physics.
 -- The head mesh has holes where its first horns and eyes were split off, and
 -- these cover them. The Model's "horn" piece is one horn, base down and tip
--- curving toward -z, placed three times. All added parts carry the original
--- piece's damage group. The tail is built by DinoDress in `tailShape`.
+-- curving toward -z, placed three times. The bottom of the snout is gone from
+-- the head mesh too, so a beak and a lower jaw cover it; the jaw's parts carry
+-- a JawHinge attribute, to chomp (DinoCars.jawTurn). All added parts carry the
+-- original piece's damage group. The tail is built by DinoDress in `tailShape`.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Style = require(ReplicatedStorage.TriceratopsStyle)
@@ -17,6 +19,11 @@ local BROW = Color3.fromRGB(150, 84, 48)
 local IRIS = Color3.fromRGB(226, 158, 42)
 local PUPIL = Color3.fromRGB(22, 19, 15)
 local GLINT = Color3.fromRGB(255, 245, 216)
+local MOUTH_COLORS = {
+	skin = SKIN,
+	beak = Color3.fromRGB(96, 62, 42),
+	mouth = Color3.fromRGB(110, 40, 40),
+}
 
 function TriceratopsCar.build(
 	mesh: Model,
@@ -123,6 +130,8 @@ function TriceratopsCar.build(
 			facePart("EyeGlint", eye.glint, GLINT, Enum.PartType.Ball)
 			facePart("Brow", eye.brow, BROW, Enum.PartType.Block, eye.browRoll)
 		end
+		local hinge = Style.jawHinge(headBounds)
+		DinoDress.blocks(Style.mouth(headBounds), MOUTH_COLORS, settle, Vector3.new(hinge.x, hinge.y, hinge.z), "head")
 	end
 	return parts
 end
