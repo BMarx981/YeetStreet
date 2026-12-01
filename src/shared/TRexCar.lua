@@ -3,7 +3,8 @@
 -- Dresses the T-Rex mesh like Dino Valley's T-Rex (TRexLook): the mesh's own
 -- head, with its bumps, is left out for TRexStyle's blocky head with sharp
 -- fangs, and the body, arms, and legs lose their bright texture for the
--- park's dark green, with its tan chest and dark stripes. Physics and the
+-- park's dark green, with its tan chest and dark stripes, and a curved talon
+-- out of each toe and finger, whose claws the texture painted. Physics and the
 -- pieces that fly off in a crash stay the mesh's. The tail is built by
 -- DinoDress. The lower jaw's parts carry a JawHinge attribute, the point in
 -- hull space they swing about to chomp (DinoCars.jawTurn).
@@ -26,6 +27,7 @@ local COLORS = {
 	eye = Color3.fromRGB(250, 200, 40),
 	dark = Color3.fromRGB(20, 20, 20),
 }
+local CLAW = Color3.fromRGB(130, 112, 92)
 
 function TRexCar.build(
 	mesh: Model,
@@ -115,6 +117,26 @@ function TRexCar.build(
 	end
 	if body and body:IsA("BasePart") then
 		dress(Style.body(fitted(body)))
+	end
+	-- Toe talons are named Claw, so they swing with their leg (DinoCars.build);
+	-- finger talons fly off with their arm.
+	local function talons(list: { Style.Talon }, name: string, group: string)
+		for _, talon in list do
+			local spike = DinoStyle.spike(talon.root, talon.middle, talon.tip, talon.width, talon.depth)
+			DinoDress.surface(spike, name, group, CLAW, place)
+		end
+	end
+	for _, name in { "leftleg", "rightleg" } do
+		local leg = mesh:FindFirstChild(name)
+		if leg and leg:IsA("BasePart") then
+			talons(Style.footClaws(fitted(leg)), "Claw", name)
+		end
+	end
+	for _, name in { "leftarm", "rightarm" } do
+		local arm = mesh:FindFirstChild(name)
+		if arm and arm:IsA("BasePart") then
+			talons(Style.armClaws(fitted(arm)), "ArmClaw", name)
+		end
 	end
 	if tail and tail:IsA("BasePart") then
 		local width = if body and body:IsA("BasePart") then fitted(body).sx else fitted(tail).sx

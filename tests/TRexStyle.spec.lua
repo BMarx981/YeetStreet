@@ -147,6 +147,48 @@ Check.test("the jaw chomps shut with each step and hangs open when it stops", fu
 	end
 end)
 
+local LEFT_LEG = { x = -1.87, y = -0.59, z = 0.18, sx = 1.37, sy = 2.82, sz = 2.53 }
+local LEFT_ARM = { x = -1.74, y = 0.54, z = -1.65, sx = 1.06, sy = 1.32, sz = 2.52 }
+
+local function mirrored(bounds: Style.Bounds): Style.Bounds
+	return { x = -bounds.x, y = bounds.y, z = bounds.z, sx = bounds.sx, sy = bounds.sy, sz = bounds.sz }
+end
+
+-- A talon grows out of its toe or finger, curves down, and comes to a point.
+local function talon(claw: Style.Talon, limb: Style.Bounds)
+	Check.eq(claw.middle.z < claw.root.z and claw.tip.z < claw.middle.z, true, "points forward")
+	Check.eq(claw.tip.y < claw.middle.y and claw.middle.y <= claw.root.y, true, "curves down")
+	local first = (claw.root.y - claw.middle.y) / (claw.root.z - claw.middle.z)
+	local second = (claw.middle.y - claw.tip.y) / (claw.middle.z - claw.tip.z)
+	Check.eq(second > first, true, "hooks down more toward the tip")
+	Check.eq(claw.root.z > limb.z - limb.sz / 2, true, "rooted inside")
+	Check.eq(claw.tip.z < limb.z - limb.sz / 2, true, "reaches past the toe or finger")
+	Check.eq(claw.width > 0 and claw.depth > 0, true)
+	Check.eq(claw.width * 2 < limb.sx * 0.3, true, "slim")
+end
+
+Check.test("a curved talon out of the front of each toe, down to the ground", function()
+	local claws = Style.footClaws(LEFT_LEG)
+	Check.eq(#claws, 2, "one for each toe")
+	for _, claw in claws do
+		talon(claw, LEFT_LEG)
+		Check.eq(claw.tip.y < LEFT_LEG.y - LEFT_LEG.sy * 0.45, true, "tip down at the ground")
+	end
+	Check.eq(math.abs(claws[1].root.x - claws[2].root.x) > claws[1].width * 4, true, "two toes apart")
+	local right = Style.footClaws(mirrored(LEFT_LEG))
+	for i, claw in claws do
+		Check.near(right[i].tip.x, -claw.tip.x, "right foot mirrors the left")
+		Check.near(right[i].tip.z, claw.tip.z)
+	end
+end)
+
+Check.test("a curved talon out of the end of each arm", function()
+	local claws = Style.armClaws(LEFT_ARM)
+	Check.eq(#claws, 1)
+	talon(claws[1], LEFT_ARM)
+	Check.near(Style.armClaws(mirrored(LEFT_ARM))[1].tip.x, -claws[1].tip.x, "right arm mirrors the left")
+end)
+
 -- Where a slab's top is at `z`, along its pitch.
 local function topAt(piece: Style.Piece, z: number): number
 	local slope = math.tan(math.rad(piece.pitch))

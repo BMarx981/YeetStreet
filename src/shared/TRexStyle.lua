@@ -212,4 +212,68 @@ function Style.body(body: Bounds): { Piece }
 	return pieces
 end
 
+-- A talon out of the tip of each of the mesh's toes and fingers, whose own
+-- claws were painted on its texture: from its root inside the toe or finger,
+-- through a bend, to its tip, curving down more toward the tip, as a slim
+-- faceted spike (DinoStyle.spike) `width` and `depth` from its middle at the
+-- root. Measured on the T-Rex mesh's left leg and arm as shares of the limb's
+-- size from its middle, (x, y, z) for each point, and mirrored for the right.
+export type Talon = {
+	root: { x: number, y: number, z: number },
+	middle: { x: number, y: number, z: number },
+	tip: { x: number, y: number, z: number },
+	width: number,
+	depth: number,
+}
+
+type Shape = { root: { number }, middle: { number }, tip: { number }, width: number, depth: number }
+
+local TOE: Shape = {
+	root = { 0, -0.401, -0.407 },
+	middle = { 0, -0.415, -0.526 },
+	tip = { 0, -0.472, -0.632 },
+	width = 0.102, -- share of the leg's width
+	depth = 0.043, -- share of its height
+}
+local TOES = { -0.343, 0.285 } -- x shares, the outer toe first
+local FINGER: Shape = {
+	root = { -0.038, -0.371, -0.377 },
+	middle = { -0.038, -0.409, -0.516 },
+	tip = { -0.038, -0.561, -0.615 },
+	width = 0.113,
+	depth = 0.083,
+}
+
+local function talon(limb: Bounds, shape: Shape, x: number): Talon
+	local mirror = if limb.x < 0 then 1 else -1
+	local function at(point: { number })
+		return {
+			x = limb.x + mirror * (point[1] + x) * limb.sx,
+			y = limb.y + point[2] * limb.sy,
+			z = limb.z + point[3] * limb.sz,
+		}
+	end
+	return {
+		root = at(shape.root),
+		middle = at(shape.middle),
+		tip = at(shape.tip),
+		width = shape.width * limb.sx,
+		depth = shape.depth * limb.sy,
+	}
+end
+
+-- A talon on each toe of the fitted leg.
+function Style.footClaws(leg: Bounds): { Talon }
+	local talons = {}
+	for _, x in TOES do
+		table.insert(talons, talon(leg, TOE, x))
+	end
+	return talons
+end
+
+-- The talon at the end of the fitted arm.
+function Style.armClaws(arm: Bounds): { Talon }
+	return { talon(arm, FINGER, 0) }
+end
+
 return Style
