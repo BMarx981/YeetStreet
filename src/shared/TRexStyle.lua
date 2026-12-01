@@ -1,9 +1,9 @@
 --!strict
 -- Pure proportions for the T-Rex car, in hull space (-z forward), drawn like
 -- Dino Valley's T-Rex (TRexLook) in small: its blocky head in place of the
--- mesh's, with sharp fangs and the jaw hanging open, and a tan chest and dark
--- stripes on the mesh body. The brows sit low over the eyes so nothing sticks
--- up out of the head. The head follows the fitted mesh head and the rest the
+-- mesh's, with sharp fangs and the jaw hanging open, and a tan chest, a smooth
+-- back over the mesh's studs, and dark stripes on the mesh body. The brows sit
+-- low over the eyes so nothing sticks up out of the head. The head follows the fitted mesh head and the rest the
 -- fitted body, so they also fit garage previews.
 
 local Style = {}
@@ -107,8 +107,17 @@ function Style.head(head: Bounds): { Piece }
 	return pieces
 end
 
--- The neck under the head, a tan chest and belly, and stripes over the back,
--- placed by eye on the T-Rex mesh body, as shares of its size from its middle.
+-- The bottom of the back plate, from the shoulders to the tail, as (z, y)
+-- shares of the body's size from its middle, measured just over the studs
+-- on the T-Rex mesh body's back.
+local BACK = { { -0.499, 0.502 }, { -0.102, 0.502 }, { 0.145, 0.412 }, { 0.427, 0.243 }, { 0.506, 0.119 } }
+local BACK_THICK = 0.06
+-- Where the stripes cross the back, as z shares.
+local STRIPES = { -0.367, -0.208, 0.25, 0.392 }
+
+-- The neck under the head, a tan chest and belly, a plate over the studs on
+-- the back, and stripes across it, placed by eye on the T-Rex mesh body, as
+-- shares of its size from its middle.
 function Style.body(body: Bounds): { Piece }
 	local function part(
 		name: string,
@@ -144,8 +153,35 @@ function Style.body(body: Bounds): { Piece }
 	local belly = box("Belly", "belly", body.x, (fy + ty) / 2, (fz + tz) / 2, 0.62 * body.sx, 0.04 * body.sy, length)
 	belly.pitch = math.deg(math.atan2(fy - ty, tz - fz))
 	table.insert(pieces, belly)
-	for _, stripe in { { -0.367, 0.453, 0 }, { -0.208, 0.449, 0 }, { 0.25, 0.263, 15 }, { 0.392, 0.156, 18 } } do
-		table.insert(pieces, part("Stripe", "stripe", 0, stripe[2], stripe[1], 1.04, 0.05, 0.067, stripe[3]))
+	-- The back plate's slabs lie just over the mesh's studs, from one point
+	-- of BACK to the next, each a little longer so they overlap.
+	local thick = BACK_THICK * body.sy
+	local plates: { Piece } = {}
+	for i = 1, #BACK - 1 do
+		local ay, az = body.y + BACK[i][2] * body.sy, body.z + BACK[i][1] * body.sz
+		local by, bz = body.y + BACK[i + 1][2] * body.sy, body.z + BACK[i + 1][1] * body.sz
+		local pitch = math.atan2(ay - by, bz - az)
+		local span = math.sqrt((ay - by) ^ 2 + (bz - az) ^ 2) + thick
+		local y = (ay + by) / 2 + math.cos(pitch) * thick / 2
+		local z = (az + bz) / 2 + math.sin(pitch) * thick / 2
+		local plate = box("Back", "skin", body.x, y, z, 0.96 * body.sx, thick, span, math.deg(pitch))
+		table.insert(plates, plate)
+		table.insert(pieces, plate)
+	end
+	-- Stripes lie on the plate's top, half sunk in.
+	for _, share in STRIPES do
+		local z = body.z + share * body.sz
+		for _, plate in plates do
+			if math.abs(z - plate.z) <= plate.sz / 2 then
+				local pitch = math.rad(plate.pitch)
+				local y = plate.y + (plate.z - z) * math.tan(pitch) + thick / 2 / math.cos(pitch)
+				table.insert(
+					pieces,
+					box("Stripe", "stripe", body.x, y, z, 1.04 * body.sx, 0.05 * body.sy, 0.067 * body.sz, plate.pitch)
+				)
+				break
+			end
+		end
 	end
 	return pieces
 end

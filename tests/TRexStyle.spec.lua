@@ -115,4 +115,44 @@ Check.test("the body gets a neck, a tan chest and belly, and stripes over its ba
 	Check.eq(neck.z < BODY.z, true)
 end)
 
+-- Where a slab's top is at `z`, along its pitch.
+local function topAt(piece: Style.Piece, z: number): number
+	local slope = math.tan(math.rad(piece.pitch))
+	return piece.y + (piece.z - z) * slope + piece.sy / 2 / math.cos(math.rad(piece.pitch))
+end
+
+Check.test("a smooth plate covers the back from the shoulders to the tail", function()
+	local plates = named(Style.body(BODY), "Back")
+	Check.eq(#plates >= 3, true)
+	local front = BODY.z - BODY.sz / 2
+	local first, last = plates[1], plates[#plates]
+	Check.eq(first.z - first.sz / 2 <= front + 0.01, true, "starts at the shoulders")
+	Check.eq(last.z + last.sz / 2 >= BODY.z + BODY.sz * 0.45, true, "runs back to the tail")
+	for i, plate in plates do
+		Check.eq(plate.color, "skin")
+		Check.eq(plate.sx < BODY.sx, true, "inside the body's sides")
+		Check.eq(plate.y > BODY.y + BODY.sy * 0.1, true, "on top")
+		if i > 1 then
+			local before = plates[i - 1]
+			Check.eq(plate.z - plate.sz / 2 <= before.z + before.sz / 2, true, "no gap between plates")
+			Check.eq(plate.pitch >= before.pitch - 1e-6, true, "slopes down more toward the tail")
+		end
+	end
+end)
+
+Check.test("the stripes lie on top of the back plate", function()
+	local body = Style.body(BODY)
+	for _, stripe in named(body, "Stripe") do
+		local under: Style.Piece? = nil
+		for _, plate in named(body, "Back") do
+			if math.abs(stripe.z - plate.z) <= plate.sz / 2 then
+				under = plate
+			end
+		end
+		assert(under, "a plate under each stripe")
+		Check.near(stripe.pitch, under.pitch, "follows the plate")
+		Check.near(stripe.y, topAt(under, stripe.z), "sits on the plate's top", 0.01)
+	end
+end)
+
 Check.finish("TRexStyle")
