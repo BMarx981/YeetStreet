@@ -1448,6 +1448,20 @@ end
 
 -- Pieces a saved park can have rebuilt in place (ParkFreeze.patch).
 DinoPark.patches = {
+	Bronto = function(folder: Folder, area: MapLayout.Area)
+		local old = folder:FindFirstChild("Brontosaurus")
+		if old then
+			old:Destroy()
+		end
+		local line = buildBronto(folder, area)
+		local json = folder:GetAttribute("Layout")
+		if typeof(json) == "string" then
+			local layout: Layout = HttpService:JSONDecode(json)
+			layout.keepOut[1] = line
+			layout.raptorKeepOut[1] = line
+			folder:SetAttribute("Layout", HttpService:JSONEncode(layout))
+		end
+	end,
 	Vent = function(folder: Folder, area: MapLayout.Area)
 		local V = D.Volcano
 		local model = folder:FindFirstChild("Volcano", true)

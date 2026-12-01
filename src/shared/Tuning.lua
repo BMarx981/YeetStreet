@@ -3934,12 +3934,12 @@ Tuning.Dino = {
 			-- Over the hips, easing off 11 degrees over 150, a crest radius of
 			-- about 780, so a car at 200 studs/s stays on.
 			{ Length = 150, Angle = 4, Width = 60, Depth = 50 },
-			{ Length = 250, Angle = 4, Width = 60, Depth = 55 }, -- the back
+			{ Length = 150, Angle = 4, Width = 60, Depth = 55 }, -- the back
 			{ Length = 300, Angle = 40, Width = 32, Depth = 22 }, -- the neck curves up
 			{ Length = 36, Angle = 40, Width = 36, Depth = 20 }, -- the top of the head
 		},
 		Hips = 400,
-		Shoulders = 670,
+		Shoulders = 570,
 		LegSize = 24,
 		BoostEvery = 6,
 		BoostSpeed = 200,
@@ -3961,8 +3961,8 @@ Tuning.Dino = {
 		-- wrinkle bands across the neck from WrinklesFrom (studs along the
 		-- path) every WrinkleEvery planks, and round scales along both edges
 		-- every ScaleEvery studs.
-		Spots = { Count = 70, From = 30, To = 700, MinSize = 3, MaxSize = 9, Seed = 65 },
-		WrinklesFrom = 700,
+		Spots = { Count = 70, From = 30, To = 600, MinSize = 3, MaxSize = 9, Seed = 65 },
+		WrinklesFrom = 600,
 		WrinkleEvery = 3,
 		ScaleEvery = 12,
 		-- The tail's tip, lying on the ground Height tall and swishing side to

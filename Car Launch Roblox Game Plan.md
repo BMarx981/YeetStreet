@@ -647,6 +647,20 @@ Nothing past M0 starts until flight feels fun with one car and one ramp.
 - A CONTROLS panel, a restyled menu, park signs, and admin commands.
 - A 7-day daily reward: cash and double cash launches, a DAILY panel with a badge, and week prizes: a gold muscle body any car can wear, a rainbow jet flame, and a rainbow trail, switched in the garage. Built Nov 17, not yet tested with a real account across days.
 
+## Ideas list
+
+Ideas Brian and his son came up with. Nothing here is picked or built yet.
+
+From Dec 1, 2026:
+
+- [ ] Dino NPCs: turn every dino car into a dino that roams as an NPC.
+- [ ] Admin teleport to Dino Valley: admins get a way to send players to Dino Valley, next to the existing list (Garage, Replay, and so on). Still to settle: is this a Teleport menu entry, an admin command, or moving Dino Valley to its own place?
+- [ ] Egg on the spire: an egg sits at the top of the Pterodactyl spire. When a player gets past a set point on the climb, the pterodactyl is alerted, flies over, and carries the player up. The egg hatches into a pterodactyl car for that player. Flying cars (planes, HeliCar, Squad) can't pick up the egg.
+- [ ] Dino car tails: fix the tails so their front edges fit the back of the body.
+- [ ] Tornados: one tornado spawns every 3 minutes, in place of about 3 always up.
+- [ ] Garage car models: show models of the cars you can earn inside the garage.
+- [ ] Taller Dino Valley trees: every tree is at least as tall as halfway up the Bronto's neck, then randomly a few studs higher or lower.
+
 ## Decisions
 
 - The game is called Yeet Street.
