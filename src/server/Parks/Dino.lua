@@ -1013,6 +1013,7 @@ local function buildPalm(parent: Instance, x: number, z: number, rng: Rng.Rng, m
 		-- They land round the car in the same ring they hang in.
 		coconut:SetAttribute("FallOnCar", true)
 		coconut:SetAttribute("FallOffset", offset)
+		coconut:SetAttribute("RollSpeed", P.RollSpeed)
 	end
 
 	local reach = P.FrondLength * 0.9

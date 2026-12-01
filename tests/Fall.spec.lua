@@ -27,4 +27,20 @@ Check.test("a target level with or above the drop just lets go", function()
 	Check.eq(vz, 0, "above vz")
 end)
 
+Check.test("a roll heads the way of its angle at its speed", function()
+	local vx, vz = Fall.roll(0, 20, 1.5)
+	Check.near(vx, 20, "angle 0 vx")
+	Check.near(vz, 0, "angle 0 vz")
+	vx, vz = Fall.roll(math.pi / 2, 20, 1.5)
+	Check.near(vx, 0, "quarter turn vx")
+	Check.near(vz, 20, "quarter turn vz")
+end)
+
+Check.test("a roll spins the ball so it does not slide", function()
+	local vx, vz, wx, wz = Fall.roll(0.7, 20, 1.5)
+	-- The bottom point's speed is v + w x (0, -r, 0), which should be zero.
+	Check.near(vx + wz * 1.5, 0, "bottom x")
+	Check.near(vz - wx * 1.5, 0, "bottom z")
+end)
+
 Check.finish("Fall")

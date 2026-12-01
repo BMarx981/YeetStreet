@@ -16,4 +16,12 @@ function Fall.toward(dx: number, dz: number, drop: number, gravity: number): (nu
 	return dx / time, dz / time, time
 end
 
+-- Sets a ball of `radius` rolling along the ground at `speed`, heading
+-- `angle` radians round from +X toward +Z: its sideways speed (vx, vz) and
+-- its spin about the level axes (wx, wz), so it rolls instead of sliding.
+function Fall.roll(angle: number, speed: number, radius: number): (number, number, number, number)
+	local vx, vz = math.cos(angle) * speed, math.sin(angle) * speed
+	return vx, vz, vz / radius, -vx / radius
+end
+
 return Fall

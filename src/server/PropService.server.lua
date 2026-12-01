@@ -22,7 +22,10 @@
 -- prop with FallOnCar set (such as a coconut) is not thrown: it drops, with
 -- just enough sideways speed to land where the car was when it hit (Fall),
 -- moved over by its FallOffset (a Vector3) if it has one, so a few dropped
--- together land around the car instead of on one spot.
+-- together land around the car instead of on one spot. If it also has a
+-- RollSpeed, the first time it lands on something solid and anchored it
+-- rolls off that way at between half and all of that speed, in a random
+-- direction.
 -- A prop with Trigger set (such as an invisible hit box round a tree) only
 -- counts the hit: it stays where it is.
 --
@@ -58,7 +61,10 @@ type Prop = {
 	breakSpeed: number?, -- a boulder's
 	group: string, -- its collision group while standing
 	reach: number, -- no hull's middle further than this from its home can hit it
+	landing: RBXScriptConnection?, -- a falling prop's wait to land and roll
 }
+
+local random = Random.new()
 
 local props: { [BasePart]: Prop } = {}
 -- Each car hull's position at the last Heartbeat.
@@ -123,6 +129,21 @@ local function knock(prop: Prop, carVelocity: Vector3, burst: Vector3, carAt: Ve
 		-- whose copy can start off a little different and drift wide.
 		part:SetNetworkOwner(nil)
 		part.AssemblyLinearVelocity = Vector3.new(vx, 0, vz)
+		local rollSpeed = part:GetAttribute("RollSpeed")
+		if typeof(rollSpeed) == "number" and part:IsA("Part") then
+			local radius = part.Size.X / 2
+			prop.landing = part.Touched:Connect(function(other: BasePart)
+				if not other.Anchored or not other.CanCollide or not prop.landing then
+					return
+				end
+				prop.landing:Disconnect()
+				prop.landing = nil
+				local speed = rollSpeed * random:NextNumber(0.5, 1)
+				local rx, rz, wx, wz = Fall.roll(random:NextNumber(0, 2 * math.pi), speed, radius)
+				part.AssemblyLinearVelocity = Vector3.new(rx, part.AssemblyLinearVelocity.Y, rz)
+				part.AssemblyAngularVelocity = Vector3.new(wx, 0, wz)
+			end)
+		end
 	else
 		local share = part:GetAttribute("CarSpeedShare")
 		part.AssemblyLinearVelocity = carVelocity * (if typeof(share) == "number" then share else P.CarSpeedShare)
@@ -138,6 +159,10 @@ local function knock(prop: Prop, carVelocity: Vector3, burst: Vector3, carAt: Ve
 
 	local resetTime = part:GetAttribute("ResetTime")
 	task.delay(if typeof(resetTime) == "number" then resetTime else P.ResetTime, function()
+		if prop.landing then
+			prop.landing:Disconnect()
+			prop.landing = nil
+		end
 		if props[part] ~= prop then
 			return
 		end

@@ -4001,6 +4001,7 @@ Tuning.Dino = {
 		FrondLength = 50,
 		Coconuts = 4,
 		CoconutSize = 3,
+		RollSpeed = 20, -- landed coconuts roll off at up to this, any way
 		Hit = 20,
 		ResetTime = 6,
 		VolcanoClear = 30, -- past the volcano's lava lake
