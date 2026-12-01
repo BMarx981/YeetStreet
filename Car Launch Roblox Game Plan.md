@@ -240,6 +240,45 @@ More theme ideas to pick from:
 - Candy land: gumdrop bounce pads, frosting slides
 - Seasonal: haunted town in October, snow globe town in December
 
+### Park unlock picks (Dec 1, 2026)
+
+Feedback from players and friends: the parks should be earned, not all open from the start, and the themes don't hang together ("downtown and dino area make no sense"). Brian's picks:
+
+- **Unlock with cash.** Each park is a one-time cash buy.
+- **Rebirth keeps unlocked parks.**
+- **Order:** Hub and Long Jump are free, then Corkscrew, Skate Park, Downtown, Scrapyard, Dino Valley, Missile Silo, Nuclear Plant.
+- **Theme:** a movie studio backlot (every park is a film set, the player is a stunt driver, replays are footage) is on the table but not picked. Nothing in the unlock work depends on it.
+
+Claude's defaults, to change if Brian disagrees:
+
+- Parks unlock in order, so there is always one clear next goal.
+- The obby stays free. It's its own zone and the M4 milestone.
+- No grandfathering. The live store split gives everyone a fresh save at release.
+- Locked parks are visible from outside. A car can drive or fly in, but runs there pay nothing and set no records, and a soft push sends the car back out with an unlock prompt. No walls, since jets and tornados get over any wall, and never a wreck or a death.
+
+Starting prices, placeholders until a :fresh playtest measures how long each one takes:
+
+| Park | Price |
+| --- | --- |
+| Corkscrew | 2,500 |
+| Skate Park | 7,500 |
+| Downtown | 25,000 |
+| Scrapyard | 50,000 |
+| Dino Valley | 100,000 |
+| Missile Silo | 200,000 |
+| Nuclear Plant | 350,000 |
+
+Steps, one diff each:
+
+1. Pure ParkUnlocks module and tests, plus Tuning.ParkUnlocks (order and prices): is a park open, the next park to buy, and can this player buy it (cash, order, already owned).
+2. Server: save unlocked parks in PlayerData, a BuyPark remote the server checks, a player attribute the client reads, an analytics spend event, rebirth keeps the list, and :fresh clears it.
+3. Teleport menu: locked parks show a padlock and price and can be bought there. TeleportService refuses a locked park.
+4. Scoring: a run whose park is locked pays nothing and sets no record or Best, and the run card says why. Mega Boosters in a locked park count the same way.
+5. The soft push: a car entering a locked park is pushed back out (client, like PadPush), with an unlock prompt on screen. Not a wreck.
+6. A closed gate look at each locked park's entrance, seen only by players who haven't unlocked it, with the park name and price.
+7. A next goal hint on the HUD ("Next: Corkscrew, $2,500"), and the tutorial points at the first unlock.
+8. Pacing playtest with :fresh: time to each unlock, then retune the prices.
+
 ## Car obby
 
 A sky course of stages you clear by launching and flying, which gives jets a purpose beyond score chasing.
@@ -621,6 +660,7 @@ Nothing past M0 starts until flight feels fun with one car and one ramp.
 - Obby checkpoints last one visit, stage cash pays every visit, and the world prize pays once (Oct 29).
 - Planes earn no score with their wings out and no obby pay (Oct 29).
 - Limiteds are given by admins or sold for Robux during a time window, and rebirth keeps them (Nov 18).
+- Parks are unlocked with cash, one at a time, and rebirth keeps them. Hub, Long Jump, and the obby are free (Dec 1).
 
 ## Open questions
 

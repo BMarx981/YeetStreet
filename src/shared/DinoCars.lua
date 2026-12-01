@@ -16,6 +16,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local VelociraptorCar = require(ReplicatedStorage.VelociraptorCar)
 local TriceratopsCar = require(ReplicatedStorage.TriceratopsCar)
+local TRexCar = require(ReplicatedStorage.TRexCar)
 local DinoStyle = require(ReplicatedStorage.DinoStyle)
 local DinoDress = require(ReplicatedStorage.DinoDress)
 local DinoLegs = require(ReplicatedStorage.DinoLegs)
@@ -76,7 +77,7 @@ DinoCars.Looks = {
 		jetSize = JET_SIZE,
 		BreakOrder = { "leftarm", "rightarm", "tail" },
 		Tail = { Length = 2, Width = 0.3 },
-		Skin = Color3.fromRGB(78, 176, 56),
+		Skin = TRexCar.Skin,
 	},
 } :: { [string]: Look }
 
@@ -103,6 +104,9 @@ local function buildLook(look: string, mesh: Model, hullCFrame: CFrame, parent: 
 	local info = DinoCars.Looks[look]
 	if look == "Triceratops" then
 		return TriceratopsCar.build(mesh, info.Fit, info.Lift, info.Tail :: DinoStyle.Tail, hullCFrame, parent)
+	end
+	if look == "TRex" then
+		return TRexCar.build(mesh, info.Fit, info.Lift, info.Tail :: DinoStyle.Tail, hullCFrame, parent)
 	end
 	local parts: { BasePart } = {}
 	local function place(part: BasePart, at: CFrame, group: string?)

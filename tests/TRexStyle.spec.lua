@@ -1,0 +1,118 @@
+--!strict
+local Check = require("./Check")
+local Style = require("../src/shared/TRexStyle")
+
+local HEAD = { x = 0, y = 2.6, z = -3.4, sx = 2.8, sy = 2.5, sz = 4.8 }
+local BODY = { x = 0, y = 0.66, z = 0.48, sx = 2.42, sy = 2.43, sz = 5.67 }
+
+local function named(pieces: { Style.Piece }, name: string): { Style.Piece }
+	local found = {}
+	for _, piece in pieces do
+		if piece.name == name then
+			table.insert(found, piece)
+		end
+	end
+	return found
+end
+
+Check.test("the head fills the mesh head's length, snout forward", function()
+	local head = Style.head(HEAD)
+	for _, piece in head do
+		Check.eq(piece.z >= HEAD.z - HEAD.sz / 2 - 1e-6, true, `{piece.name} behind the nose tip`)
+		Check.eq(piece.z <= HEAD.z + HEAD.sz / 2 + 1e-6, true, `{piece.name} ahead of the head's back`)
+	end
+	local cranium = named(head, "Cranium")[1]
+	local snout = named(head, "Snout")[1]
+	Check.near(cranium.z + cranium.sz / 2, HEAD.z + HEAD.sz / 2, "cranium reaches the back")
+	Check.near(snout.z - snout.sz / 2, HEAD.z - HEAD.sz / 2, "snout reaches the front")
+	Check.eq(cranium.sx > snout.sx, true, "wider at the back than the snout")
+end)
+
+Check.test("nothing sticks up out of the top of the head", function()
+	local cranium = named(Style.head(HEAD), "Cranium")[1]
+	local top = cranium.y + cranium.sy / 2
+	for _, piece in Style.head(HEAD) do
+		local reach = math.abs(math.cos(math.rad(piece.pitch))) * piece.sy / 2
+			+ math.abs(math.sin(math.rad(piece.pitch))) * piece.sz / 2
+		Check.eq(piece.y + reach <= top + cranium.sy * 0.1, true, `{piece.name} no bump`)
+	end
+end)
+
+Check.test("rows of sharp teeth: upper fangs point down, lower fangs point up", function()
+	local upper = named(Style.head(HEAD), "Fang")
+	local lower = named(Style.head(HEAD), "JawFang")
+	Check.eq(#upper >= 10, true, "a full upper row")
+	Check.eq(#lower >= 10, true, "a full lower row")
+	local snout = named(Style.head(HEAD), "Snout")[1]
+	for _, fang in upper do
+		Check.eq(fang.fang, -1)
+		Check.eq(fang.y < snout.y - snout.sy / 2, true, "hangs below the snout")
+	end
+	for _, fang in lower do
+		Check.eq(fang.fang, 1)
+	end
+	local longest, front = 0, upper[1]
+	for _, fang in upper do
+		longest = math.max(longest, fang.sy)
+		if fang.z < front.z then
+			front = fang
+		end
+	end
+	Check.near(front.sy, longest, "the front fangs are the biggest")
+end)
+
+Check.test("the jaw hangs open so the teeth show", function()
+	local jaw = named(Style.head(HEAD), "Jaw")[1]
+	Check.eq(jaw.pitch < 0, true, "front of the jaw tipped down")
+	local roof = named(Style.head(HEAD), "Mouth")[1]
+	Check.eq(jaw.y < roof.y, true)
+end)
+
+Check.test("the head is mirrored left to right", function()
+	local head = Style.head(HEAD)
+	for _, piece in head do
+		if math.abs(piece.x - HEAD.x) > 1e-6 then
+			local mirrored = false
+			for _, other in head do
+				if
+					other.name == piece.name
+					and math.abs((other.x - HEAD.x) + (piece.x - HEAD.x)) < 1e-6
+					and math.abs(other.y - piece.y) < 1e-6
+					and math.abs(other.z - piece.z) < 1e-6
+				then
+					mirrored = true
+				end
+			end
+			Check.eq(mirrored, true, `{piece.name} has a mirror`)
+		end
+	end
+end)
+
+Check.test("the head scales with the mesh head", function()
+	local small = Style.head(HEAD)
+	local big = Style.head({ x = 0, y = 2.6, z = -3.4, sx = 5.6, sy = 5, sz = 9.6 })
+	Check.eq(#small, #big)
+	Check.near(big[1].sx, small[1].sx * 2)
+end)
+
+Check.test("the body gets a neck, a tan chest and belly, and stripes over its back", function()
+	local body = Style.body(BODY)
+	local top = BODY.y + BODY.sy / 2
+	local front = BODY.z - BODY.sz / 2
+	local stripes = named(body, "Stripe")
+	Check.eq(#stripes >= 4, true)
+	for _, stripe in stripes do
+		Check.eq(stripe.color, "stripe")
+		Check.eq(math.abs(stripe.y - top) < BODY.sy * 0.35, true, "on the back")
+		Check.eq(stripe.sx > BODY.sx, true, "wraps the whole back")
+		Check.eq(stripe.pitch >= 0, true, "follows the back sloping down to the tail")
+	end
+	local chest = named(body, "Chest")[1]
+	Check.eq(chest.color, "belly")
+	Check.eq(chest.z < front, true, "on the front of the chest")
+	local neck = named(body, "Neck")[1]
+	Check.eq(neck.color, "skin")
+	Check.eq(neck.z < BODY.z, true)
+end)
+
+Check.finish("TRexStyle")
