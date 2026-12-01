@@ -4656,8 +4656,7 @@ Tuning.TimedEvents = {
 -- wander, suck cars up their funnel and throw them out the top. Heights in
 -- studs above the ground, Spin and Tumble in radians a second.
 Tuning.Tornado = {
-	Count = 3, -- on the map at once (TornadoService)
-	Respawn = 5, -- seconds after one goes before the next touches down
+	Every = 3 * 60, -- seconds between touchdowns, the first as the server starts (TornadoService)
 	AdminArea = 1000, -- an admin's tornado off the map's areas wanders a square this wide
 	MinHeight = 200,
 	MaxHeight = 600,

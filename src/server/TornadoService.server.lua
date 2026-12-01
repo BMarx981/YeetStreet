@@ -1,11 +1,10 @@
 --!strict
 -- TornadoService (Script) -> ServerScriptService.TornadoService
 -- Runs the tornados on the server, which owns where they are and every catch
--- and throw (Tornado, Tuning.Tornado). It keeps Count of them on the map:
--- each touches down at a random spot in one of the map's areas (Tuning.Map,
--- so the hub, every park and the long jump field; the obby floats far above
--- any tornado's top), and Respawn seconds after one goes a new one touches
--- down somewhere else.
+-- and throw (Tornado, Tuning.Tornado). One touches down as the server starts
+-- and another every Every seconds after, each at a random spot in one of the
+-- map's areas (Tuning.Map, so the hub, every park and the long jump field;
+-- the obby floats far above any tornado's top).
 --
 -- Each Heartbeat it steps every tornado with every car in workspace.Cars and
 -- every player on foot as the server sees them. A car or player something
@@ -40,7 +39,7 @@
 --
 -- ServerStorage.TornadoHere (a BindableEvent, fired by the `:tornado` admin
 -- command) with a player drops an extra tornado at their car, or where they
--- stand. Nothing replaces it when it goes.
+-- stand, on top of the timed ones.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -53,8 +52,7 @@ local Tornado = require(ReplicatedStorage.Tornado)
 local Tuning = require(ReplicatedStorage.Tuning)
 
 local T: Tornado.Tuning = Tuning.Tornado :: any
-local COUNT: number = Tuning.Tornado.Count
-local RESPAWN: number = Tuning.Tornado.Respawn
+local EVERY: number = Tuning.Tornado.Every
 local ADMIN_AREA: number = Tuning.Tornado.AdminArea
 local PAY_SCALE: number = Tuning.Tornado.PayScale
 local WALKER_REST: number = Tuning.Tornado.WalkerRest
@@ -68,7 +66,6 @@ type Live = {
 	state: Tornado.State,
 	model: Model,
 	base: Part,
-	extra: boolean, -- an admin's, not replaced when it goes
 }
 
 local folder = Instance.new("Folder")
@@ -130,7 +127,7 @@ local function publish(t: Live)
 	end
 end
 
-local function touchDown(x: number, z: number, area: Tornado.Area, extra: boolean)
+local function touchDown(x: number, z: number, area: Tornado.Area)
 	local s = Tornado.new(x, z, Tornado.height(rolls:NextNumber(), T), rolls:NextNumber(T.LifeMin, T.LifeMax), area)
 	local model = Instance.new("Model")
 	made += 1
@@ -139,14 +136,14 @@ local function touchDown(x: number, z: number, area: Tornado.Area, extra: boolea
 	local base = hidden(model, "Base")
 	model.PrimaryPart = base
 	model:SetAttribute("Height", s.height)
-	local t: Live = { state = s, model = model, base = base, extra = extra }
+	local t: Live = { state = s, model = model, base = base }
 	publish(t)
 	model.Parent = folder
 	table.insert(live, t)
 	print(`Tornado touching down at {math.floor(x)}, {math.floor(z)}, {math.floor(s.height)} tall`)
 end
 
--- Drops a replacement tornado at a free spot, or tries again shortly.
+-- Drops a tornado at a free spot, or tries again shortly.
 local function touchDownSomewhere()
 	local others = {}
 	for _, t in live do
@@ -154,7 +151,7 @@ local function touchDownSomewhere()
 	end
 	local spot = Tornado.pickSpot(AREAS, others, rng, T)
 	if spot then
-		touchDown(spot.x, spot.z, spot.area, false)
+		touchDown(spot.x, spot.z, spot.area)
 	else
 		task.delay(RETRY, touchDownSomewhere)
 	end
@@ -339,7 +336,7 @@ tornadoHere.Event:Connect(function(player: Player)
 			break
 		end
 	end
-	touchDown(at.X, at.Z, area, true)
+	touchDown(at.X, at.Z, area)
 end)
 tornadoHere.Parent = ServerStorage
 
@@ -350,13 +347,13 @@ RunService.Heartbeat:Connect(function(dt: number)
 		if t.state.phase == "gone" then
 			t.model:Destroy()
 			table.remove(live, i)
-			if not t.extra then
-				task.delay(RESPAWN, touchDownSomewhere)
-			end
 		end
 	end
 end)
 
-for _ = 1, COUNT do
-	touchDownSomewhere()
-end
+task.spawn(function()
+	while true do
+		touchDownSomewhere()
+		task.wait(EVERY)
+	end
+end)
