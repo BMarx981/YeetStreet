@@ -2,7 +2,7 @@
 -- DinoDress (ModuleScript) -> ReplicatedStorage.DinoDress
 -- Builds the code-made parts shared by the dino car looks from DinoStyle's
 -- shapes, each flat triangle as two thin wedges: for now the tail that
--- replaces a mesh's own. Parts go through the look's `place`, which puts them
+-- replaces a mesh's own, and stripes over it. Parts go through the look's `place`, which puts them
 -- in hull space, sets them up like the rest of the look, and parents them.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -88,6 +88,25 @@ function DinoDress.tail(
 	place: Place
 ): { BasePart }
 	local parts = DinoDress.surface(DinoStyle.tail(tail, bodyWidth, shape), "tail", "tail", color, place)
+	local root = DinoStyle.tailRoot(tail)
+	for _, part in parts do
+		part:SetAttribute("TailRoot", Vector3.new(root.x, root.y, root.z))
+	end
+	return parts
+end
+
+-- Stripes over the top of that tail (DinoStyle.tailStripes), in damage group
+-- "tail", swaying about the same TailRoot.
+function DinoDress.tailStripes(
+	tail: DinoStyle.Bounds,
+	bodyWidth: number,
+	shape: DinoStyle.Tail,
+	stripes: DinoStyle.Stripes,
+	color: Color3,
+	place: Place
+): { BasePart }
+	local mesh = DinoStyle.tailStripes(tail, bodyWidth, shape, stripes)
+	local parts = DinoDress.surface(mesh, "TailStripe", "tail", color, place)
 	local root = DinoStyle.tailRoot(tail)
 	for _, part in parts do
 		part:SetAttribute("TailRoot", Vector3.new(root.x, root.y, root.z))

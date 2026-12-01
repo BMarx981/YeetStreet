@@ -5,8 +5,8 @@
 -- fangs, and the body, arms, and legs lose their bright texture for the
 -- park's dark green, with its tan chest and dark stripes, and a curved talon
 -- out of each toe and finger, whose claws the texture painted. Physics and the
--- pieces that fly off in a crash stay the mesh's. The tail is built by
--- DinoDress. The lower jaw's parts carry a JawHinge attribute, the point in
+-- pieces that fly off in a crash stay the mesh's. The tail and its stripes
+-- are built by DinoDress. The lower jaw's parts carry a JawHinge attribute, the point in
 -- hull space they swing about to chomp (DinoCars.jawTurn).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -141,6 +141,7 @@ function TRexCar.build(
 	if tail and tail:IsA("BasePart") then
 		local width = if body and body:IsA("BasePart") then fitted(body).sx else fitted(tail).sx
 		DinoDress.tail(fitted(tail), width, tailShape, TRexCar.Skin, place)
+		DinoDress.tailStripes(fitted(tail), width, tailShape, Style.TailStripes, COLORS.stripe, place)
 	end
 	return parts
 end

@@ -84,4 +84,72 @@ Check.test("every tail has a closed surface without zero-area faces", function()
 	end
 end)
 
+local SHAPE = { Length = 2, Width = 0.4 }
+local STRIPES = { At = { 0.04, 0.3, 0.6, 0.85 }, Band = 0.08 }
+
+-- The vertices of each stripe, four faces to a stripe.
+local function stripesOf(mesh: DinoStyle.Mesh): { { DinoStyle.Vec } }
+	local stripes = {}
+	for i, face in mesh.faces do
+		local k = (i - 1) // 4 + 1
+		stripes[k] = stripes[k] or {}
+		for _, v in face do
+			table.insert(stripes[k], mesh.vertices[v])
+		end
+	end
+	return stripes
+end
+
+Check.test("one chevron stripe across the top of the tail at each spot", function()
+	local mesh = DinoStyle.tailStripes(TAIL, 4, SHAPE, STRIPES)
+	Check.eq(#mesh.faces, #STRIPES.At * 4)
+	local root = DinoStyle.tailRoot(TAIL)
+	local reach = TAIL.sz * SHAPE.Length
+	for k, stripe in stripesOf(mesh) do
+		local from = root.z + reach * (STRIPES.At[k] - STRIPES.Band / 2)
+		local to = root.z + reach * (STRIPES.At[k] + STRIPES.Band / 2)
+		local top, side = -math.huge, math.huge
+		for _, v in stripe do
+			-- The top edge leans back with the tail's slope, like its sections.
+			Check.eq(v.z >= from - TAIL.sy * 0.1 and v.z <= to + TAIL.sy * 0.1, true, "within its band")
+			if math.abs(v.x - root.x) < 1e-6 then
+				top = math.max(top, v.y)
+			else
+				side = math.min(side, v.y)
+			end
+		end
+		Check.eq(top > side, true, "peaked over the top, down the sides")
+	end
+end)
+
+Check.test("tail stripes are mirrored and narrow toward the tip", function()
+	local mesh = DinoStyle.tailStripes(TAIL, 4, SHAPE, STRIPES)
+	local root = DinoStyle.tailRoot(TAIL)
+	local last = math.huge
+	for _, stripe in stripesOf(mesh) do
+		local left, right = 0, 0
+		for _, v in stripe do
+			left, right = math.min(left, v.x - root.x), math.max(right, v.x - root.x)
+		end
+		Check.near(left, -right, "mirrored")
+		Check.eq(right < last, true, "narrower than the stripe before")
+		last = right
+	end
+end)
+
+Check.test("tail stripes stand just outside the tail's surface", function()
+	local tail = DinoStyle.tail(TAIL, 4, SHAPE)
+	local stripes = DinoStyle.tailStripes(TAIL, 4, SHAPE, { At = { STRIPES.Band / 2 }, Band = STRIPES.Band })
+	local root = DinoStyle.tailRoot(TAIL)
+	local tailWidth = widthAt(tail, root.z)
+	local stripeWidth = 0
+	for _, v in stripes.vertices do
+		if math.abs(v.z - root.z) < 1e-6 then
+			stripeWidth = math.max(stripeWidth, 2 * math.abs(v.x - root.x))
+		end
+	end
+	Check.eq(stripeWidth > tailWidth, true, "wider than the tail")
+	Check.eq(stripeWidth < tailWidth * 1.2, true, "but only just")
+end)
+
 Check.finish("DinoStyle")

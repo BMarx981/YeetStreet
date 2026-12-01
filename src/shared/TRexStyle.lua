@@ -133,6 +133,13 @@ function Style.jawTurn(amount: number, phase: number): number
 	return math.rad(Style.Chomp.Degrees) * math.clamp(amount, 0, 1) * (0.5 - 0.5 * math.cos(phase))
 end
 
+-- Dark stripes down the tail, like the park T-Rex's one on each tail block
+-- (DinoStyle.tailStripes).
+Style.TailStripes = {
+	At = { 0.08, 0.25, 0.42, 0.59, 0.76 },
+	Band = 0.07,
+}
+
 -- The bottom of the back plate, from the shoulders to the tail, as (z, y)
 -- shares of the body's size from its middle, measured just over the studs
 -- on the T-Rex mesh body's back.

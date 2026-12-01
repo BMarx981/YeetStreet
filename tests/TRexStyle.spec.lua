@@ -202,6 +202,17 @@ Check.test("two curved talons side by side out of the end of each hand", functio
 	end
 end)
 
+Check.test("stripes run down the tail, spaced apart like the park T-Rex's", function()
+	local stripes = Style.TailStripes
+	Check.eq(#stripes.At >= 4, true)
+	for i, at in stripes.At do
+		Check.eq(at - stripes.Band / 2 >= 0 and at + stripes.Band / 2 < 1, true, "on the tail")
+		if i > 1 then
+			Check.eq(at - stripes.At[i - 1] > stripes.Band * 2, true, "with tail showing between")
+		end
+	end
+end)
+
 -- Where a slab's top is at `z`, along its pitch.
 local function topAt(piece: Style.Piece, z: number): number
 	local slope = math.tan(math.rad(piece.pitch))
