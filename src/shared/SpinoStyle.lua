@@ -23,6 +23,7 @@ export type Block = {
 	pitch: number,
 	fang: number?,
 	jaw: boolean?,
+	round: boolean?,
 }
 
 -- The head in its own units: from the snout's tip at z -18 to the back of

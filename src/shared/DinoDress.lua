@@ -2,7 +2,7 @@
 -- DinoDress (ModuleScript) -> ReplicatedStorage.DinoDress
 -- Builds the code-made parts shared by the dino car looks from DinoStyle's
 -- shapes, each flat triangle as two thin wedges: for now the tail that
--- replaces a mesh's own, stripes over it, talons, and faces built of blocks. Parts go through the look's `place`, which puts them
+-- replaces a mesh's own, stripes and scales over it, talons, and faces built of blocks. Parts go through the look's `place`, which puts them
 -- in hull space, sets them up like the rest of the look, and parents them.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -117,6 +117,25 @@ function DinoDress.tailStripes(
 	return parts
 end
 
+-- Scales down the top of that tail (DinoStyle.tailScales), in damage group
+-- "tail", swaying about the same TailRoot.
+function DinoDress.tailScales(
+	tail: DinoStyle.Bounds,
+	bodyWidth: number,
+	shape: DinoStyle.Tail,
+	scales: DinoStyle.Scales,
+	color: Color3,
+	place: Place
+): { BasePart }
+	local balls = DinoStyle.tailScales(tail, bodyWidth, shape, scales)
+	local parts = DinoDress.blocks(balls, { scale = color }, place, nil, "tail")
+	local root = DinoStyle.tailRoot(tail)
+	for _, part in parts do
+		part:SetAttribute("TailRoot", Vector3.new(root.x, root.y, root.z))
+	end
+	return parts
+end
+
 local function talon(shape: DinoStyle.Talon, name: string, group: string, place: Place): { BasePart }
 	local spike = DinoStyle.spike(shape.root, shape.middle, shape.tip, shape.width, shape.depth)
 	return DinoDress.surface(spike, name, group, DinoDress.TalonColor, place)
@@ -161,6 +180,11 @@ function DinoDress.blocks(
 		built.BottomSurface = Enum.SurfaceType.Smooth
 		if block.jaw and hinge then
 			built:SetAttribute("JawHinge", hinge)
+		end
+		if block.round then
+			local ball = Instance.new("SpecialMesh")
+			ball.MeshType = Enum.MeshType.Sphere
+			ball.Parent = built
 		end
 		place(built, at, group)
 		table.insert(made, built)

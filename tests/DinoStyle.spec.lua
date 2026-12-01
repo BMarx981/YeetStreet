@@ -152,6 +152,39 @@ Check.test("tail stripes stand just outside the tail's surface", function()
 	Check.eq(stripeWidth < tailWidth * 1.2, true, "but only just")
 end)
 
+local SCALES = { At = { 0.1, 0.3, 0.5 }, Size = 0.8 }
+
+Check.test("a row of round scales along the top of the tail, smaller toward the tip", function()
+	local scales = DinoStyle.tailScales(TAIL, 4, SHAPE, SCALES)
+	Check.eq(#scales, #SCALES.At)
+	local root = DinoStyle.tailRoot(TAIL)
+	local reach = TAIL.sz * SHAPE.Length
+	local last = math.huge
+	for k, scale in scales do
+		Check.eq(scale.round, true, "round")
+		Check.eq(scale.color, "scale")
+		Check.near(scale.x, root.x, "down the middle")
+		Check.near(scale.sx, scale.sy, "a ball")
+		Check.near(scale.sx, scale.sz, "a ball")
+		Check.eq(scale.sx < last, true, "smaller than the one before")
+		last = scale.sx
+		-- On the ridge: as high as a stripe's peak there, less its lift.
+		local peak = -math.huge
+		local stripe = DinoStyle.tailStripes(TAIL, 4, SHAPE, { At = { SCALES.At[k] }, Band = 0 })
+		for _, v in stripe.vertices do
+			peak = math.max(peak, v.y)
+		end
+		Check.eq(scale.y < peak and scale.y > peak - TAIL.sy * 0.2, true, "on the top")
+		Check.near(scale.z, root.z + reach * SCALES.At[k], "at its spot", TAIL.sy * 0.1)
+	end
+end)
+
+Check.test("the first tail scale is Size of the root's depth across", function()
+	local scales = DinoStyle.tailScales(TAIL, 4, SHAPE, { At = { 0 }, Size = 0.8 })
+	-- The root's half depth: min(sy * 0.4, half width * 0.9) = min(0.44, 0.756).
+	Check.near(scales[1].sx, 0.8 * 0.44)
+end)
+
 local LIMB = { x = -1.5, y = -0.8, z = -1.2, sx = 1.6, sy = 2.4, sz = 2 }
 local TALON = {
 	root = { 0.1, -0.4, -0.3 },
