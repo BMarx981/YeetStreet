@@ -979,7 +979,8 @@ local function buildPalm(parent: Instance, x: number, z: number, rng: Rng.Rng, m
 	end
 
 	local top = trunkAt(1)
-	decoration(model, "Tuft", Vector3.new(5, 3, 5), CFrame.new(top), FROND_COLORS[1])
+	local tuft = P.TrunkSize * 1.25
+	decoration(model, "Tuft", Vector3.new(tuft, 3, tuft), CFrame.new(top), FROND_COLORS[1])
 	for j = 1, P.Fronds do
 		local angle = (j + rng.range(-0.3, 0.3)) * 2 * math.pi / P.Fronds
 		local out = Vector3.new(math.cos(angle), 0, math.sin(angle))
@@ -987,7 +988,7 @@ local function buildPalm(parent: Instance, x: number, z: number, rng: Rng.Rng, m
 		-- Out and a little up, then drooping down.
 		local bend = top + out * P.FrondLength * 0.5 + Vector3.new(0, 2, 0)
 		local tip = bend + out * P.FrondLength * 0.5 - Vector3.new(0, P.FrondLength * 0.4, 0)
-		for _, piece in { { top, bend, 4 }, { bend, tip, 3 } } do
+		for _, piece in { { top, bend, P.FrondLength * 0.18 }, { bend, tip, P.FrondLength * 0.14 } } do
 			local from, to, width = piece[1] :: Vector3, piece[2] :: Vector3, piece[3] :: number
 			decoration(
 				model,
@@ -1016,7 +1017,11 @@ local function buildPalm(parent: Instance, x: number, z: number, rng: Rng.Rng, m
 
 	local reach = P.FrondLength * 0.9
 	hitBox(model, Vector3.new(P.Hit + lean.Magnitude, height, P.Hit + lean.Magnitude), CFrame.new((ground + top) / 2))
-	hitBox(model, Vector3.new(2 * reach, 14, 2 * reach), CFrame.new(top - Vector3.new(0, 3, 0)))
+	hitBox(
+		model,
+		Vector3.new(2 * reach, P.FrondLength * 0.6, 2 * reach),
+		CFrame.new(top - Vector3.new(0, P.FrondLength * 0.15, 0))
+	)
 	model.Parent = parent
 end
 
