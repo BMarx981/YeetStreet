@@ -31,6 +31,11 @@ export type Block = {
 export type Tail = {
 	Length: number, -- how far back it reaches, in lengths of the mesh's own tail
 	Width: number, -- half its width at the root, as a share of the mesh tail's width
+	-- A box root the size of the body where the tail starts, so its edges
+	-- carry on from the body's: Width of the body's width across, Height of
+	-- the mesh tail's height above and below its middle, which sits Lift of
+	-- that height above the plain root.
+	Root: { Width: number, Height: number, Lift: number }?,
 }
 -- Stripes across the top of a tail: the middle of each, At, and how long each
 -- is, Band, as shares of the tail's length from its root.
@@ -94,74 +99,136 @@ function DinoStyle.tailRoot(tail: Bounds): Vec
 	return { x = tail.x, y = tail.y + tail.sy * 0.15, z = tail.z - tail.sz / 2 }
 end
 
--- The spike (DinoStyle.spike) a tail is, never wider at the root than the
--- body allows: its root, bend, tip, half width, and half depth.
-local function tailSpike(tail: Bounds, bodyWidth: number, shape: Tail): (Vec, Vec, Vec, number, number)
+-- A tail is lofted through rings of eight points round its middle line:
+-- right, top right, top, top left, left, bottom left, bottom, bottom right.
+-- At its root the ring is the Root box, or without one a diamond; halfway
+-- back it is a diamond 0.6 the size of the plain root's; then it closes to
+-- one point at the tip. A diamond ring's in-between points sit halfway
+-- along its edges. Each ring's plane follows the slope from root to tip.
+type Ring = { Vec }
+
+local function ring(center: Vec, halfWidth: number, halfDepth: number, corner: number, upY: number, upZ: number): Ring
+	local points: Ring = {}
+	for _, offset in
+		{
+			{ 1, 0 },
+			{ corner, corner },
+			{ 0, 1 },
+			{ -corner, corner },
+			{ -1, 0 },
+			{ -corner, -corner },
+			{ 0, -1 },
+			{ corner, -corner },
+		}
+	do
+		local up = offset[2] * halfDepth
+		table.insert(points, {
+			x = center.x + offset[1] * halfWidth,
+			y = center.y + upY * up,
+			z = center.z + upZ * up,
+		})
+	end
+	return points
+end
+
+local function lerp(a: Vec, b: Vec, t: number): Vec
+	return { x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t, z = a.z + (b.z - a.z) * t }
+end
+
+type Loft = { rootCenter: Vec, rootRing: Ring, middle: Vec, middleRing: Ring, tip: Vec, bend: number }
+
+-- The rings a tail is lofted through. The plain root is never wider than the
+-- body allows.
+local function tailLoft(tail: Bounds, bodyWidth: number, shape: Tail): Loft
 	local root = DinoStyle.tailRoot(tail)
 	local width = math.min(tail.sx * shape.Width, bodyWidth * 0.3)
+	local depth = math.min(tail.sy * 0.4, width * 0.9)
 	local reach = tail.sz * shape.Length
-	return root,
-		{ x = root.x, y = root.y - reach * 0.06, z = root.z + reach * 0.55 },
-		{ x = root.x, y = root.y - reach * 0.18, z = root.z + reach },
-		width,
-		math.min(tail.sy * 0.4, width * 0.9)
-end
-
--- The tail in place of the mesh's own `tail`.
-function DinoStyle.tail(tail: Bounds, bodyWidth: number, shape: Tail): Mesh
-	return DinoStyle.spike(tailSpike(tail, bodyWidth, shape))
-end
-
--- The middle of the tail and its size there, as a share of the root's, `u`
--- of the way from root to tip, and the way its top faces.
-local function tailSection(root: Vec, middle: Vec, tip: Vec, u: number): (Vec, number, number, number)
+	local middle = { x = root.x, y = root.y - reach * 0.06, z = root.z + reach * 0.55 }
+	local tip = { x = root.x, y = root.y - reach * 0.18, z = root.z + reach }
 	local dy, dz = tip.y - root.y, tip.z - root.z
 	local length = math.sqrt(dy * dy + dz * dz)
 	local upY, upZ = math.abs(dz) / length, -dy * math.sign(dz) / length
-	local bend = (middle.z - root.z) / dz
-	local from, to, t, scale
-	if u <= bend then
-		from, to, t = root, middle, u / bend
-		scale = 1 - 0.4 * t
-	else
-		from, to, t = middle, tip, (u - bend) / (1 - bend)
-		scale = 0.6 * (1 - t)
-	end
+	local box = shape.Root
+	local rootCenter = if box then { x = root.x, y = root.y + box.Lift * tail.sy, z = root.z } else root
+	local rootRing = if box
+		then ring(rootCenter, bodyWidth * box.Width / 2, tail.sy * box.Height, 1, upY, upZ)
+		else ring(root, width, depth, 0.5, upY, upZ)
 	return {
-		x = from.x + (to.x - from.x) * t,
-		y = from.y + (to.y - from.y) * t,
-		z = from.z + (to.z - from.z) * t,
-	},
-		scale,
-		upY,
-		upZ
+		rootCenter = rootCenter,
+		rootRing = rootRing,
+		middle = middle,
+		middleRing = ring(middle, width * 0.6, depth * 0.6, 0.5, upY, upZ),
+		tip = tip,
+		bend = 0.55,
+	}
+end
+
+-- The tail's middle and ring `u` of the way from root to tip.
+local function tailSection(loft: Loft, u: number): (Vec, Ring)
+	local points: Ring = {}
+	if u <= loft.bend then
+		local t = u / loft.bend
+		for i, point in loft.rootRing do
+			points[i] = lerp(point, loft.middleRing[i], t)
+		end
+		return lerp(loft.rootCenter, loft.middle, t), points
+	end
+	local t = (u - loft.bend) / (1 - loft.bend)
+	for i, point in loft.middleRing do
+		points[i] = lerp(point, loft.tip, t)
+	end
+	return lerp(loft.middle, loft.tip, t), points
+end
+
+-- The tail in place of the mesh's own `tail`: a closed surface, its root
+-- capped by triangles round the root ring's middle.
+function DinoStyle.tail(tail: Bounds, bodyWidth: number, shape: Tail): Mesh
+	local loft = tailLoft(tail, bodyWidth, shape)
+	local vertices: { Vec } = {}
+	local faces: { { number } } = {}
+	for _, point in loft.rootRing do
+		table.insert(vertices, point)
+	end
+	for _, point in loft.middleRing do
+		table.insert(vertices, point)
+	end
+	table.insert(vertices, loft.rootCenter)
+	table.insert(vertices, loft.tip)
+	local cap, tip = 17, 18
+	for i = 1, 8 do
+		local a, b = i, i % 8 + 1
+		table.insert(faces, { a, b, b + 8 })
+		table.insert(faces, { a, b + 8, a + 8 })
+		table.insert(faces, { a + 8, b + 8, tip })
+		table.insert(faces, { b, a, cap })
+	end
+	return { vertices = vertices, faces = faces }
 end
 
 -- Stripes stand this far out from the tail's middle, as a share of its size
 -- there, so they sit just on top of its surface.
 local STRIPE_LIFT = 1.08
 
--- A band over the top two faces of the tail at each of `stripes`, each band
--- a chevron of four faces, in the order given.
+-- A band over the top half of the tail at each of `stripes`, from its right
+-- side over the top to its left, in the order given.
 function DinoStyle.tailStripes(tail: Bounds, bodyWidth: number, shape: Tail, stripes: Stripes): Mesh
-	local root, middle, tip, width, depth = tailSpike(tail, bodyWidth, shape)
+	local loft = tailLoft(tail, bodyWidth, shape)
 	local vertices: { Vec } = {}
 	local faces: { { number } } = {}
 	for _, at in stripes.At do
 		local first = #vertices
 		for _, u in { at - stripes.Band / 2, at + stripes.Band / 2 } do
-			local center, scale, upY, upZ = tailSection(root, middle, tip, u)
-			local w, d = width * scale * STRIPE_LIFT, depth * scale * STRIPE_LIFT
-			table.insert(vertices, { x = center.x + w, y = center.y, z = center.z })
-			table.insert(vertices, { x = center.x, y = center.y + upY * d, z = center.z + upZ * d })
-			table.insert(vertices, { x = center.x - w, y = center.y, z = center.z })
+			local center, points = tailSection(loft, u)
+			for i = 1, 5 do
+				table.insert(vertices, lerp(center, points[i], STRIPE_LIFT))
+			end
 		end
-		local right1, top1, left1 = first + 1, first + 2, first + 3
-		local right2, top2, left2 = first + 4, first + 5, first + 6
-		table.insert(faces, { right1, top1, top2 })
-		table.insert(faces, { right1, top2, right2 })
-		table.insert(faces, { left1, top2, top1 })
-		table.insert(faces, { left1, left2, top2 })
+		for j = 1, 4 do
+			local a, b = first + j, first + j + 1
+			table.insert(faces, { a, b, b + 5 })
+			table.insert(faces, { a, b + 5, a + 5 })
+		end
 	end
 	return { vertices = vertices, faces = faces }
 end
@@ -169,18 +236,19 @@ end
 -- A ball on the top edge of the tail at each of `scales`, in the order given,
 -- colored "scale".
 function DinoStyle.tailScales(tail: Bounds, bodyWidth: number, shape: Tail, scales: Scales): { Block }
-	local root, middle, tip, _, depth = tailSpike(tail, bodyWidth, shape)
+	local loft = tailLoft(tail, bodyWidth, shape)
 	local balls: { Block } = {}
 	for _, at in scales.At do
-		local center, scale, upY, upZ = tailSection(root, middle, tip, at)
-		local d = depth * scale
+		local center, points = tailSection(loft, at)
+		local top = points[3]
+		local d = math.sqrt((top.x - center.x) ^ 2 + (top.y - center.y) ^ 2 + (top.z - center.z) ^ 2)
 		local size = scales.Size * d
 		table.insert(balls, {
 			name = "Scale",
 			color = "scale",
-			x = center.x,
-			y = center.y + upY * d,
-			z = center.z + upZ * d,
+			x = top.x,
+			y = top.y,
+			z = top.z,
 			sx = size,
 			sy = size,
 			sz = size,

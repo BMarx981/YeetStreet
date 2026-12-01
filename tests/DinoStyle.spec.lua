@@ -52,6 +52,49 @@ Check.test("the tail starts at the front of the mesh's tail, where it meets the 
 	Check.near(mesh.vertices[1].z, root.z)
 end)
 
+-- A tail whose root is a box the size of the body's back where they meet.
+local BOXED = { Length = 2, Width = 0.4, Root = { Width = 0.9, Height = 0.5, Lift = 0.1 } }
+
+Check.test("a Root starts the tail as a box the size of the body there", function()
+	local mesh = DinoStyle.tail(TAIL, 4, BOXED)
+	local root = DinoStyle.tailRoot(TAIL)
+	Check.near(widthAt(mesh, root.z), 4 * 0.9, "Root.Width of the body's width across")
+	local high, low = mesh.vertices[1], mesh.vertices[1]
+	local corners = 0
+	for _, v in mesh.vertices do
+		if math.abs(v.z - root.z) < 0.6 then
+			high = if v.y > high.y then v else high
+			low = if v.y < low.y then v else low
+		end
+	end
+	local top = high.y
+	-- The box leans back a little with the tail's slope, so measure along it.
+	local across = math.sqrt((high.y - low.y) ^ 2 + (high.z - low.z) ^ 2)
+	Check.near(across, 2 * 0.5 * TAIL.sy, "Root.Height of the mesh tail's height, both ways")
+	Check.near((high.y + low.y) / 2, root.y + 0.1 * TAIL.sy, "lifted Root.Lift of it")
+	for _, v in mesh.vertices do
+		if math.abs(math.abs(v.x - root.x) - 4 * 0.9 / 2) < 1e-6 and math.abs(v.y - top) < 0.01 then
+			corners += 1
+		end
+	end
+	Check.eq(corners, 2, "square top corners, not a diamond")
+end)
+
+Check.test("a boxed tail still tapers to the same point", function()
+	local boxed = DinoStyle.tail(TAIL, 4, BOXED)
+	local plain = DinoStyle.tail(TAIL, 4, { Length = 2, Width = 0.4 })
+	local a, b = boxed.vertices[#boxed.vertices], plain.vertices[#plain.vertices]
+	Check.near(a.x, b.x, "tip x")
+	Check.near(a.y, b.y, "tip y")
+	Check.near(a.z, b.z, "tip z")
+	local root = DinoStyle.tailRoot(TAIL)
+	Check.near(
+		widthAt(boxed, root.z + TAIL.sz * 2 * 0.55),
+		widthAt(plain, root.z + TAIL.sz * 2 * 0.55),
+		"same halfway back"
+	)
+end)
+
 Check.test("the tail sways to both sides and repeats, within its angle", function()
 	local period = DinoStyle.TailSway.Period
 	local most = math.rad(DinoStyle.TailSway.Degrees)
@@ -63,7 +106,11 @@ end)
 
 Check.test("every tail has a closed surface without zero-area faces", function()
 	for _, mesh in
-		{ DinoStyle.tail(TAIL, 6, { Length = 2, Width = 0.28 }), DinoStyle.tail(TAIL, 4, { Length = 2, Width = 0.4 }) }
+		{
+			DinoStyle.tail(TAIL, 6, { Length = 2, Width = 0.28 }),
+			DinoStyle.tail(TAIL, 4, { Length = 2, Width = 0.4 }),
+			DinoStyle.tail(TAIL, 4, BOXED),
+		}
 	do
 		local edges: { [string]: number } = {}
 		for _, face in mesh.faces do
@@ -87,11 +134,11 @@ end)
 local SHAPE = { Length = 2, Width = 0.4 }
 local STRIPES = { At = { 0.04, 0.3, 0.6, 0.85 }, Band = 0.08 }
 
--- The vertices of each stripe, four faces to a stripe.
+-- The vertices of each stripe, eight faces to a stripe.
 local function stripesOf(mesh: DinoStyle.Mesh): { { DinoStyle.Vec } }
 	local stripes = {}
 	for i, face in mesh.faces do
-		local k = (i - 1) // 4 + 1
+		local k = (i - 1) // 8 + 1
 		stripes[k] = stripes[k] or {}
 		for _, v in face do
 			table.insert(stripes[k], mesh.vertices[v])
@@ -102,7 +149,7 @@ end
 
 Check.test("one chevron stripe across the top of the tail at each spot", function()
 	local mesh = DinoStyle.tailStripes(TAIL, 4, SHAPE, STRIPES)
-	Check.eq(#mesh.faces, #STRIPES.At * 4)
+	Check.eq(#mesh.faces, #STRIPES.At * 8)
 	local root = DinoStyle.tailRoot(TAIL)
 	local reach = TAIL.sz * SHAPE.Length
 	for k, stripe in stripesOf(mesh) do
@@ -150,6 +197,24 @@ Check.test("tail stripes stand just outside the tail's surface", function()
 	end
 	Check.eq(stripeWidth > tailWidth, true, "wider than the tail")
 	Check.eq(stripeWidth < tailWidth * 1.2, true, "but only just")
+end)
+
+Check.test("stripes on a boxed tail stand just outside its box", function()
+	local tail = DinoStyle.tail(TAIL, 4, BOXED)
+	local stripes = DinoStyle.tailStripes(TAIL, 4, BOXED, { At = { 0.01 }, Band = 0.02 })
+	local root = DinoStyle.tailRoot(TAIL)
+	local tailTop, stripeTop = -math.huge, -math.huge
+	local tailWidth, stripeWidth = widthAt(tail, root.z), widthAt(stripes, root.z)
+	for _, v in tail.vertices do
+		if math.abs(v.z - root.z) < 0.6 then
+			tailTop = math.max(tailTop, v.y)
+		end
+	end
+	for _, v in stripes.vertices do
+		stripeTop = math.max(stripeTop, v.y)
+	end
+	Check.eq(stripeWidth > tailWidth and stripeWidth < tailWidth * 1.2, true, "just wider than the box")
+	Check.eq(stripeTop > tailTop and stripeTop < tailTop + TAIL.sy * 0.2, true, "just over its top")
 end)
 
 local SCALES = { At = { 0.1, 0.3, 0.5 }, Size = 0.8 }

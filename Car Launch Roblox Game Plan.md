@@ -656,7 +656,7 @@ From Dec 1, 2026:
 - [ ] Dino NPCs: turn every dino car into a dino that roams as an NPC.
 - [ ] Admin teleport to Dino Valley: admins get a way to send players to Dino Valley, next to the existing list (Garage, Replay, and so on). Still to settle: is this a Teleport menu entry, an admin command, or moving Dino Valley to its own place?
 - [ ] Egg on the spire: an egg sits at the top of the Pterodactyl spire. When a player gets past a set point on the climb, the pterodactyl is alerted, flies over, and carries the player up. The egg hatches into a pterodactyl car for that player. Flying cars (planes, HeliCar, Squad) can't pick up the egg.
-- [ ] Dino car tails: fix the tails so their front edges fit the back of the body.
+- [x] Dino car tails: fix the tails so their front edges fit the back of the body. Done Dec 1: the Brachiosaurus, Spinosaurus, Triceratops and T-Rex tails start as a box the size of the body there (Tail.Root), then narrow to the old diamond and point. The Velociraptor keeps its mesh tail.
 - [x] Tornados: one tornado spawns every 3 minutes, in place of about 3 always up. Done Dec 1 (Tuning.Tornado.Every); each still roams 50 to 80 seconds, so most of the time none is up.
 - [ ] Garage car models: the garage menu shows models of the cars you haven't earned yet.
 - [x] Taller Dino Valley trees: every tree is at least as tall as halfway up the Bronto's neck, then randomly a few studs higher or lower. Done Dec 1: 149 to 155 tall, up from 40 to 62.
