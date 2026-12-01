@@ -1,6 +1,7 @@
 --!strict
 local Check = require("./Check")
 local Style = require("../src/shared/TRexStyle")
+local DinoStyle = require("../src/shared/DinoStyle")
 
 local HEAD = { x = 0, y = 2.6, z = -3.4, sx = 2.8, sy = 2.5, sz = 4.8 }
 local BODY = { x = 0, y = 0.66, z = 0.48, sx = 2.42, sy = 2.43, sz = 5.67 }
@@ -155,7 +156,24 @@ local function mirrored(bounds: Style.Bounds): Style.Bounds
 end
 
 -- A talon grows out of its toe or finger, curves down, and comes to a point.
-local function talon(claw: Style.Talon, limb: Style.Bounds)
+-- The T-Rex's talons on a fitted leg or arm, as TRexCar places them.
+local function footClaws(leg: Style.Bounds): { DinoStyle.Talon }
+	local talons = {}
+	for _, x in Style.Toes do
+		table.insert(talons, DinoStyle.talon(leg, Style.Toe, x))
+	end
+	return talons
+end
+
+local function armClaws(arm: Style.Bounds): { DinoStyle.Talon }
+	local talons = {}
+	for _, finger in Style.Fingers do
+		table.insert(talons, DinoStyle.talon(arm, finger, 0))
+	end
+	return talons
+end
+
+local function talon(claw: DinoStyle.Talon, limb: Style.Bounds)
 	Check.eq(claw.middle.z < claw.root.z and claw.tip.z < claw.middle.z, true, "points forward")
 	Check.eq(claw.tip.y < claw.middle.y and claw.middle.y <= claw.root.y, true, "curves down")
 	local first = (claw.root.y - claw.middle.y) / (claw.root.z - claw.middle.z)
@@ -168,14 +186,14 @@ local function talon(claw: Style.Talon, limb: Style.Bounds)
 end
 
 Check.test("a curved talon out of the front of each toe, down to the ground", function()
-	local claws = Style.footClaws(LEFT_LEG)
+	local claws = footClaws(LEFT_LEG)
 	Check.eq(#claws, 2, "one for each toe")
 	for _, claw in claws do
 		talon(claw, LEFT_LEG)
 		Check.eq(claw.tip.y < LEFT_LEG.y - LEFT_LEG.sy * 0.45, true, "tip down at the ground")
 	end
 	Check.eq(math.abs(claws[1].root.x - claws[2].root.x) > claws[1].width * 4, true, "two toes apart")
-	local right = Style.footClaws(mirrored(LEFT_LEG))
+	local right = footClaws(mirrored(LEFT_LEG))
 	for i, claw in claws do
 		Check.near(right[i].tip.x, -claw.tip.x, "right foot mirrors the left")
 		Check.near(right[i].tip.z, claw.tip.z)
@@ -183,7 +201,7 @@ Check.test("a curved talon out of the front of each toe, down to the ground", fu
 end)
 
 Check.test("two curved talons side by side out of the end of each hand", function()
-	local claws = Style.armClaws(LEFT_ARM)
+	local claws = armClaws(LEFT_ARM)
 	Check.eq(#claws, 2)
 	for _, claw in claws do
 		talon(claw, LEFT_ARM)
@@ -196,7 +214,7 @@ Check.test("two curved talons side by side out of the end of each hand", functio
 	Check.eq(rootGap > a.width * 2, true, "side by side, not overlapping")
 	Check.eq(rootGap < LEFT_ARM.sx * 0.5, true, "both on the hand")
 	Check.eq(math.abs(a.tip.x - b.tip.x) > rootGap, true, "splaying apart a little")
-	local right = Style.armClaws(mirrored(LEFT_ARM))
+	local right = armClaws(mirrored(LEFT_ARM))
 	for i, claw in claws do
 		Check.near(right[i].tip.x, -claw.tip.x, "right hand mirrors the left")
 	end

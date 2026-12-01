@@ -152,4 +152,34 @@ Check.test("tail stripes stand just outside the tail's surface", function()
 	Check.eq(stripeWidth < tailWidth * 1.2, true, "but only just")
 end)
 
+local LIMB = { x = -1.5, y = -0.8, z = -1.2, sx = 1.6, sy = 2.4, sz = 2 }
+local TALON = {
+	root = { 0.1, -0.4, -0.3 },
+	middle = { 0.1, -0.42, -0.4 },
+	tip = { 0.1, -0.48, -0.55 },
+	width = 0.08,
+	depth = 0.05,
+}
+
+Check.test("a talon is placed by shares of its limb's size from its middle", function()
+	local talon = DinoStyle.talon(LIMB, TALON, 0)
+	Check.near(talon.root.x, LIMB.x + 0.1 * LIMB.sx)
+	Check.near(talon.root.y, LIMB.y - 0.4 * LIMB.sy)
+	Check.near(talon.tip.z, LIMB.z - 0.55 * LIMB.sz)
+	Check.near(talon.width, 0.08 * LIMB.sx)
+	Check.near(talon.depth, 0.05 * LIMB.sy)
+	Check.near(DinoStyle.talon(LIMB, TALON, 0.2).root.x, talon.root.x + 0.2 * LIMB.sx, "x moves it across")
+end)
+
+Check.test("a right limb's talon mirrors the left's", function()
+	local left = DinoStyle.talon(LIMB, TALON, 0.2)
+	local right =
+		DinoStyle.talon({ x = -LIMB.x, y = LIMB.y, z = LIMB.z, sx = LIMB.sx, sy = LIMB.sy, sz = LIMB.sz }, TALON, 0.2)
+	for _, point in { "root", "middle", "tip" } do
+		Check.near(right[point].x, -left[point].x)
+		Check.near(right[point].y, left[point].y)
+		Check.near(right[point].z, left[point].z)
+	end
+end)
+
 Check.finish("DinoStyle")

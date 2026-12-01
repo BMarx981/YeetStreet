@@ -27,7 +27,6 @@ local COLORS = {
 	eye = Color3.fromRGB(250, 200, 40),
 	dark = Color3.fromRGB(20, 20, 20),
 }
-local CLAW = Color3.fromRGB(130, 112, 92)
 
 function TRexCar.build(
 	mesh: Model,
@@ -62,41 +61,6 @@ function TRexCar.build(
 			sz = size.Z,
 		}
 	end
-	local function block(piece: Style.Piece, class: string): BasePart
-		local part = Instance.new(class) :: BasePart
-		part.Color = COLORS[piece.color]
-		part.Material = Enum.Material.SmoothPlastic
-		part.TopSurface = Enum.SurfaceType.Smooth
-		part.BottomSurface = Enum.SurfaceType.Smooth
-		return part
-	end
-	local function dress(pieces: { Style.Piece }, hinge: Vector3?)
-		for _, piece in pieces do
-			local first = #parts + 1
-			local at = CFrame.new(piece.x, piece.y, piece.z) * CFrame.Angles(math.rad(piece.pitch), 0, 0)
-			if piece.fang then
-				-- Two wedges back to back, their square sides meeting in the
-				-- middle and their slopes running out to one point.
-				local turn = if piece.fang < 0 then CFrame.Angles(math.pi, 0, 0) else CFrame.identity
-				for _, half in { CFrame.identity, CFrame.Angles(0, math.pi, 0) } do
-					local part = block(piece, "WedgePart")
-					part.Name = piece.name
-					part.Size = Vector3.new(piece.sx, piece.sy, piece.sz / 2)
-					place(part, at * turn * half * CFrame.new(0, 0, -piece.sz / 4))
-				end
-			else
-				local part = block(piece, "Part")
-				part.Name = piece.name
-				part.Size = Vector3.new(piece.sx, piece.sy, piece.sz)
-				place(part, at)
-			end
-			if piece.jaw and hinge then
-				for i = first, #parts do
-					parts[i]:SetAttribute("JawHinge", hinge)
-				end
-			end
-		end
-	end
 	local head = mesh:FindFirstChild("head")
 	local tail = mesh:FindFirstChild("tail")
 	local body = mesh:FindFirstChild("body")
@@ -113,29 +77,26 @@ function TRexCar.build(
 	end
 	if head and head:IsA("BasePart") then
 		local hinge = Style.jawHinge(fitted(head))
-		dress(Style.head(fitted(head)), Vector3.new(hinge.x, hinge.y, hinge.z))
+		DinoDress.blocks(Style.head(fitted(head)), COLORS, place, Vector3.new(hinge.x, hinge.y, hinge.z))
 	end
 	if body and body:IsA("BasePart") then
-		dress(Style.body(fitted(body)))
+		DinoDress.blocks(Style.body(fitted(body)), COLORS, place)
 	end
-	-- Toe talons are named Claw, so they swing with their leg (DinoCars.build);
-	-- finger talons fly off with their arm.
-	local function talons(list: { Style.Talon }, name: string, group: string)
-		for _, talon in list do
-			local spike = DinoStyle.spike(talon.root, talon.middle, talon.tip, talon.width, talon.depth)
-			DinoDress.surface(spike, name, group, CLAW, place)
-		end
-	end
+	-- Toe talons swing with their leg; finger talons fly off with their arm.
 	for _, name in { "leftleg", "rightleg" } do
 		local leg = mesh:FindFirstChild(name)
 		if leg and leg:IsA("BasePart") then
-			talons(Style.footClaws(fitted(leg)), "Claw", name)
+			for _, x in Style.Toes do
+				DinoDress.toeTalon(DinoStyle.talon(fitted(leg), Style.Toe, x), name, place)
+			end
 		end
 	end
 	for _, name in { "leftarm", "rightarm" } do
 		local arm = mesh:FindFirstChild(name)
 		if arm and arm:IsA("BasePart") then
-			talons(Style.armClaws(fitted(arm)), "ArmClaw", name)
+			for _, finger in Style.Fingers do
+				DinoDress.fingerTalon(DinoStyle.talon(fitted(arm), finger, 0), name, place)
+			end
 		end
 	end
 	if tail and tail:IsA("BasePart") then

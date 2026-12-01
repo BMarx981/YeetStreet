@@ -8,9 +8,13 @@
 --
 -- Fit and Lift put a dino's feet on the ground and its back near the driver's
 -- seat. A look with Tail swaps the mesh's own tail for one DinoDress builds,
--- tapering to a point and swaying. Parts come out anchored, with no
+-- tapering to a point and swaying, with TailStripes across it if it has
+-- them, Talons puts talons on its feet, and a look with Face swaps the mesh's
+-- head for one built of blocks, in damage group "head". Parts come out anchored, with no
 -- collisions, touches, or mass, like CarParts. Leg parts, and the claws that ride on them, carry the attributes
 -- DinoLeg, the leg's name, and LegHip, the point in hull space it swings about.
+-- A claw rides on the leg its ClawLeg attribute names, or else on the leg on
+-- its side.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -18,6 +22,7 @@ local VelociraptorCar = require(ReplicatedStorage.VelociraptorCar)
 local TriceratopsCar = require(ReplicatedStorage.TriceratopsCar)
 local TRexCar = require(ReplicatedStorage.TRexCar)
 local TRexStyle = require(ReplicatedStorage.TRexStyle)
+local SpinoStyle = require(ReplicatedStorage.SpinoStyle)
 local DinoStyle = require(ReplicatedStorage.DinoStyle)
 local DinoDress = require(ReplicatedStorage.DinoDress)
 local DinoLegs = require(ReplicatedStorage.DinoLegs)
@@ -32,9 +37,24 @@ export type Look = {
 	BreakOrder: { string }, -- the pieces that fly off in a crash, first to last (AxolotlMoves.Breaks)
 	Tail: DinoStyle.Tail?, -- a built tail in place of the mesh's own
 	Skin: Color3?, -- color of built parts; a mesh part's Color is grey, its paint is in the texture
+	TailStripes: DinoStyle.Stripes?, -- stripes across the built tail
+	StripeColor: Color3?,
+	Talons: { Talons }?, -- talons out of the feet
+	Face: Face?, -- a head of blocks in place of the mesh's
 }
+-- A head of blocks (DinoDress.blocks): its blocks and jaw hinge from the
+-- fitted mesh head, and their colors by name.
+export type Face = {
+	blocks: (DinoStyle.Bounds) -> { DinoStyle.Block },
+	jawHinge: (DinoStyle.Bounds) -> DinoStyle.Vec,
+	Colors: { [string]: Color3 },
+}
+-- A talon (DinoStyle.talon) on each leg piece in Legs, at each x share in At.
+export type Talons = { Legs: { string }, Shape: DinoStyle.TalonShape, At: { number } }
 
 local JET_SIZE = VelociraptorCar.jetSize
+local SPINO_SKIN = Color3.fromRGB(102, 200, 186)
+local SPINO_STRIPE = Color3.fromRGB(34, 84, 150) -- the dark blue of the stripes painted on its back
 local JET_TURN = CFrame.Angles(0, math.rad(90), 0)
 
 DinoCars.Looks = {
@@ -69,7 +89,48 @@ DinoCars.Looks = {
 		jetSize = JET_SIZE,
 		BreakOrder = { "tail", "sail", "head" },
 		Tail = { Length = 3, Width = 0.4 },
-		Skin = Color3.fromRGB(110, 205, 205),
+		Skin = SPINO_SKIN,
+		TailStripes = TRexStyle.TailStripes,
+		StripeColor = SPINO_STRIPE,
+		Face = {
+			blocks = SpinoStyle.head,
+			jawHinge = SpinoStyle.jawHinge,
+			Colors = {
+				skin = SPINO_SKIN,
+				stripe = SPINO_STRIPE,
+				belly = Color3.fromRGB(205, 238, 232),
+				mouth = Color3.fromRGB(150, 58, 58),
+				tooth = Color3.fromRGB(245, 240, 225),
+				eye = Color3.fromRGB(250, 200, 40),
+				dark = Color3.fromRGB(20, 20, 20),
+			},
+		},
+		-- Three on each foot, out of the front of its blunt toe, measured on
+		-- the mesh's left legs.
+		Talons = {
+			{
+				Legs = { "frontleftleg", "frontrightleg" },
+				Shape = {
+					root = { 0, -0.414, -0.26 },
+					middle = { 0, -0.431, -0.397 },
+					tip = { 0, -0.491, -0.521 },
+					width = 0.077,
+					depth = 0.052,
+				},
+				At = { -0.302, 0, 0.302 },
+			},
+			{
+				Legs = { "backleftleg", "backrightleg" },
+				Shape = {
+					root = { 0, -0.414, -0.367 },
+					middle = { 0, -0.431, -0.498 },
+					tip = { 0, -0.491, -0.616 },
+					width = 0.077,
+					depth = 0.052,
+				},
+				At = { -0.302, 0, 0.302 },
+			},
+		},
 	},
 	TRex = {
 		Fit = Vector3.new(1.6, 0.9, 1.7),
@@ -136,8 +197,10 @@ local function buildLook(look: string, mesh: Model, hullCFrame: CFrame, parent: 
 	end
 	local tail = mesh:FindFirstChild("tail")
 	local replaced: BasePart? = if info.Tail and tail and tail:IsA("BasePart") then tail else nil
+	local head = mesh:FindFirstChild("head")
+	local face: BasePart? = if info.Face and head and head:IsA("BasePart") then head else nil
 	for _, piece in mesh:GetChildren() do
-		if piece:IsA("BasePart") and piece ~= replaced then
+		if piece:IsA("BasePart") and piece ~= replaced and piece ~= face then
 			local part = piece:Clone()
 			part.Size = piece.Size * info.Fit
 			place(part, CFrame.new(piece.Position * info.Fit + Vector3.new(0, info.Lift, 0)))
@@ -147,6 +210,24 @@ local function buildLook(look: string, mesh: Model, hullCFrame: CFrame, parent: 
 		local body = mesh:FindFirstChild("body")
 		local width = if body and body:IsA("BasePart") then fitted(body).sx else fitted(replaced).sx
 		DinoDress.tail(fitted(replaced), width, info.Tail, info.Skin or replaced.Color, place)
+		if info.TailStripes and info.StripeColor then
+			DinoDress.tailStripes(fitted(replaced), width, info.Tail, info.TailStripes, info.StripeColor, place)
+		end
+	end
+	if face and info.Face then
+		local hinge = info.Face.jawHinge(fitted(face))
+		local at = Vector3.new(hinge.x, hinge.y, hinge.z)
+		DinoDress.blocks(info.Face.blocks(fitted(face)), info.Face.Colors, place, at, "head")
+	end
+	for _, talons in info.Talons or {} do
+		for _, name in talons.Legs do
+			local leg = mesh:FindFirstChild(name)
+			if leg and leg:IsA("BasePart") then
+				for _, x in talons.At do
+					DinoDress.toeTalon(DinoStyle.talon(fitted(leg), talons.Shape, x), name, place)
+				end
+			end
+		end
 	end
 	return parts
 end
@@ -163,7 +244,8 @@ function DinoCars.build(look: string, mesh: Model, hullCFrame: CFrame, parent: I
 			leg:SetAttribute("DinoLeg", leg.Name)
 			leg:SetAttribute("LegHip", hip)
 			for _, part in parts do
-				if part.Name == "Claw" and side(part) == side(leg) then
+				local on = part:GetAttribute("ClawLeg")
+				if part.Name == "Claw" and (on == leg.Name or on == nil and side(part) == side(leg)) then
 					part:SetAttribute("DinoLeg", leg.Name)
 					part:SetAttribute("LegHip", hip)
 				end

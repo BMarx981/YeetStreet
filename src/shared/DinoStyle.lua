@@ -2,14 +2,30 @@
 -- DinoStyle (ModuleScript) -> ReplicatedStorage.DinoStyle
 -- Pure shapes shared by the dino car looks, in hull space (-z forward): a
 -- tail built in place of a mesh's own, tapering to one point, and its side to
--- side sway, and stripes across its top. Each look sets its tail's Tail
--- numbers (DinoCars.Looks).
+-- side sway, stripes across its top, and talons on toes and fingers. Each
+-- look sets its tail's Tail numbers (DinoCars.Looks).
 
 local DinoStyle = {}
 
 export type Vec = { x: number, y: number, z: number }
 export type Bounds = { x: number, y: number, z: number, sx: number, sy: number, sz: number }
 export type Mesh = { vertices: { Vec }, faces: { { number } } }
+-- A block in hull space, turned `pitch` degrees about x (its front up), its
+-- color named. A fang is two wedges coming to a point: `fang` 1 points up, -1
+-- down. A `jaw` block swings on a jaw hinge, to chomp.
+export type Block = {
+	name: string,
+	color: string,
+	x: number,
+	y: number,
+	z: number,
+	sx: number,
+	sy: number,
+	sz: number,
+	pitch: number,
+	fang: number?,
+	jaw: boolean?,
+}
 export type Tail = {
 	Length: number, -- how far back it reaches, in lengths of the mesh's own tail
 	Width: number, -- half its width at the root, as a share of the mesh tail's width
@@ -139,6 +155,35 @@ function DinoStyle.tailStripes(tail: Bounds, bodyWidth: number, shape: Tail, str
 		table.insert(faces, { left1, left2, top2 })
 	end
 	return { vertices = vertices, faces = faces }
+end
+
+-- A talon out of the tip of a toe or finger: from its root inside it, through
+-- a bend, to its tip, curving down more toward the tip, as a slim spike
+-- (DinoStyle.spike) `width` and `depth` from its middle at the root. A
+-- TalonShape gives each point as (x, y, z) shares of the limb's size from its
+-- middle, measured on a left limb, and width and depth as shares of its width
+-- and height.
+export type TalonShape = { root: { number }, middle: { number }, tip: { number }, width: number, depth: number }
+export type Talon = { root: Vec, middle: Vec, tip: Vec, width: number, depth: number }
+
+-- The talon `shape` on the fitted `limb`, moved `x` shares of its width
+-- toward the dino's middle, and mirrored on a right limb.
+function DinoStyle.talon(limb: Bounds, shape: TalonShape, x: number): Talon
+	local mirror = if limb.x < 0 then 1 else -1
+	local function at(point: { number }): Vec
+		return {
+			x = limb.x + mirror * (point[1] + x) * limb.sx,
+			y = limb.y + point[2] * limb.sy,
+			z = limb.z + point[3] * limb.sz,
+		}
+	end
+	return {
+		root = at(shape.root),
+		middle = at(shape.middle),
+		tip = at(shape.tip),
+		width = shape.width * limb.sx,
+		depth = shape.depth * limb.sy,
+	}
 end
 
 return DinoStyle
