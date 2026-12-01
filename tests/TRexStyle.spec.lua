@@ -182,11 +182,24 @@ Check.test("a curved talon out of the front of each toe, down to the ground", fu
 	end
 end)
 
-Check.test("a curved talon out of the end of each arm", function()
+Check.test("two curved talons side by side out of the end of each hand", function()
 	local claws = Style.armClaws(LEFT_ARM)
-	Check.eq(#claws, 1)
-	talon(claws[1], LEFT_ARM)
-	Check.near(Style.armClaws(mirrored(LEFT_ARM))[1].tip.x, -claws[1].tip.x, "right arm mirrors the left")
+	Check.eq(#claws, 2)
+	for _, claw in claws do
+		talon(claw, LEFT_ARM)
+	end
+	local a, b = claws[1], claws[2]
+	Check.near(a.root.y, b.root.y, "level with each other")
+	Check.near(a.root.z, b.root.z)
+	Check.near(a.tip.z, b.tip.z)
+	local rootGap = math.abs(a.root.x - b.root.x)
+	Check.eq(rootGap > a.width * 2, true, "side by side, not overlapping")
+	Check.eq(rootGap < LEFT_ARM.sx * 0.5, true, "both on the hand")
+	Check.eq(math.abs(a.tip.x - b.tip.x) > rootGap, true, "splaying apart a little")
+	local right = Style.armClaws(mirrored(LEFT_ARM))
+	for i, claw in claws do
+		Check.near(right[i].tip.x, -claw.tip.x, "right hand mirrors the left")
+	end
 end)
 
 -- Where a slab's top is at `z`, along its pitch.

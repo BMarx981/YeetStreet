@@ -236,12 +236,23 @@ local TOE: Shape = {
 	depth = 0.043, -- share of its height
 }
 local TOES = { -0.343, 0.285 } -- x shares, the outer toe first
-local FINGER: Shape = {
-	root = { -0.038, -0.371, -0.377 },
-	middle = { -0.038, -0.409, -0.516 },
-	tip = { -0.038, -0.561, -0.615 },
-	width = 0.113,
-	depth = 0.083,
+-- Two on each hand, side by side in its tapered end, following its line
+-- forward and a little down, and splaying apart toward their tips.
+local FINGERS: { Shape } = {
+	{
+		root = { -0.17, -0.28, -0.317 },
+		middle = { -0.189, -0.371, -0.476 },
+		tip = { -0.226, -0.523, -0.595 },
+		width = 0.085,
+		depth = 0.061,
+	},
+	{
+		root = { 0.075, -0.28, -0.317 },
+		middle = { 0.09, -0.371, -0.476 },
+		tip = { 0.132, -0.523, -0.595 },
+		width = 0.085,
+		depth = 0.061,
+	},
 }
 
 local function talon(limb: Bounds, shape: Shape, x: number): Talon
@@ -271,9 +282,13 @@ function Style.footClaws(leg: Bounds): { Talon }
 	return talons
 end
 
--- The talon at the end of the fitted arm.
+-- The two talons at the end of the fitted arm's hand.
 function Style.armClaws(arm: Bounds): { Talon }
-	return { talon(arm, FINGER, 0) }
+	local talons = {}
+	for _, finger in FINGERS do
+		table.insert(talons, talon(arm, finger, 0))
+	end
+	return talons
 end
 
 return Style
