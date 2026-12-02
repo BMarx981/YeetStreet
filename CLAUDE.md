@@ -74,6 +74,6 @@ Keep game logic that can be pure (scoring, combo decay, upgrade costs, rebirth m
 
 ## Current milestone
 
-M6 Rebirth: a full rebirth cycle works end to end.
+M7 Launch: public release (polish, icon, thumbnails, mobile testing).
 
-M4 Obby and M5 Social were signed off on Dec 1. Rebirth is built; what's left is testing a full cycle end to end. Obby world 2 waits until later. Park unlocks are being planned on branch park-unlocks. The plan's milestone table shows the status of every milestone and the work done outside them.
+M4 Obby and M5 Social were signed off on Dec 1, and M6 Rebirth on Dec 2. Obby world 2 waits until later. The release blockers are in the Nov 1 release audit. Park unlocks are being planned on branch park-unlocks. The plan's milestone table shows the status of every milestone and the work done outside them.

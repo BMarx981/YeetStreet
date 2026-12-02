@@ -687,7 +687,7 @@ Nothing past M0 starts until flight feels fun with one car and one ramp.
 | M3 World | Hub, 5 to 8 launchers, parked cars to grab | A new player finds a launcher within 30 seconds | Done Oct 28. Parked cars dropped; a Teleport menu instead |
 | M4 Obby | Obby world 1 with checkpoints | 20 stages clearable with mid tier jets | Done Dec 1. Signed off by Brian |
 | M5 Social | Leaderboards, replays, launcher record signs | Other players can watch your best run | Done Dec 1. Signed off by Brian with replays of your own runs, global leaderboards, and launcher record signs. Watching other players' runs and callout banners were dropped |
-| M6 Rebirth | Rebirth flow, rebirth cars, obby world 2 | A full rebirth cycle works end to end | Built: rebirth, pay multiplier, rebirth cars, trails, nameplate, and rebirth board. Full cycle tested by script Dec 2 (rebirths 1 to 5, one button fix), waiting on Brian's sign-off. Obby world 2 waits until later |
+| M6 Rebirth | Rebirth flow, rebirth cars, obby world 2 | A full rebirth cycle works end to end | Built: rebirth, pay multiplier, rebirth cars, trails, nameplate, and rebirth board. Done Dec 2. Signed off by Brian after a scripted full cycle (rebirths 1 to 5, one button fix) and the rebirth chip. Obby world 2 waits until later |
 | M7 Launch | Polish, icon, thumbnails, mobile testing | Public release | Not started. Blockers listed in the Nov 1 release audit |
 
 ### Built outside the milestones
