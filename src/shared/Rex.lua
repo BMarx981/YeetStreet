@@ -537,6 +537,17 @@ function Rex.step(s: State, cars: { Car }, territory: Territory, rng: Rng, dt: n
 	return nil
 end
 
+-- Hit by the car `id`: it goes after that car, unless its jaws are busy
+-- (lunging or holding one). It keeps after it while the car stays in its
+-- territory and within Lose, like any car it hunts.
+function Rex.provoke(s: State, id: any)
+	if s.mode == "hold" or s.mode == "lunge" then
+		return
+	end
+	s.target = id
+	setMode(s, "chase")
+end
+
 -- Lets go of the car it holds and rests for `seconds`.
 function Rex.letGo(s: State, seconds: number)
 	s.restFor = seconds

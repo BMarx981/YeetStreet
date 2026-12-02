@@ -570,7 +570,7 @@ Steps, one diff each:
 1. Plant eater brain: a pure Grazer module that roams, runs from the nearest car on the ground within sight, and stumbles when hit, reusing the T-Rex's walking and steering. Tests. Done Dec 1 (Grazer, 9 tests).
 2. Brachiosaurus and Triceratops in the valley: the server runs them and moves one invisible part each; every client draws the dino car look 3 times bigger on it, legs walking and tail swaying. Written Dec 1 (DinoGrazers, DinoNpcLook, Tuning.Dino.Grazers). Checked in Play by script: both walk at 10, the Brachiosaurus ran from a car parked 60 away, up to 45, and both stand on the grass in screenshots. Not seen by Brian.
 3. Spinosaurus: runs on the T-Rex brain with its own numbers, catching and chewing cars like the T-Rex; every client draws the Spinosaurus car look 3 times bigger, jaw chomping. Written Dec 1 (Tuning.Dino.Spino through DinoRex, "Spino snack" 300 when caught in the air; DinoNpcLook draws the whole dino following its Head, and all NPCs now glide after the server like the T-Rex). Checked in Play by script: a car parked 45 in front was chased, lunged at and caught in 1.4 s, held and chewed, and respawned; a screenshot shows the car in its jaws. Not seen by Brian.
-4. Hits: crashing into any of the three pays like a palm tree on a run; the plant eaters stumble, and the Spinosaurus goes after the car that hit it.
+4. Hits: crashing into any of the three pays like a palm tree on a run; the plant eaters stumble, and the Spinosaurus goes after the car that hit it. Written Dec 1 (DinoBump, 4 tests; Rex.provoke, 2 tests; Parks.DinoHits fires a "Dino" target worth 200, "Dino smash"; the plant eaters rock side to side while they stumble). Not yet run in Play: Brian was driving.
 5. Pterodactyl restyle: drawn in blocks in the dino car style.
 6. Sounds and replays: footsteps and roars, and the NPCs shown in replays like the park T-Rex.
 
@@ -659,15 +659,15 @@ The client drives and flies the car for smooth feel; the server owns stats, cash
 
 Nothing past M0 starts until flight feels fun with one car and one ramp.
 
-| Milestone | Scope | Done when | Status (Nov 15, 2026) |
+| Milestone | Scope | Done when | Status (Dec 1, 2026) |
 | --- | --- | --- | --- |
 | M0 Feel | One car, one ramp, air control, jets, touch controls | Launching and flying is fun for 10 minutes with no goals | Done Oct 16 |
 | M1 Score | Scoring, combos, toughness, wreck and respawn | A run ends with a score and nobody ever oofs | Done Oct 16 |
 | M2 Economy | Cash, four upgrade stats, car generator v1, first three ladder cars, saves | Progress survives rejoining | Done Oct 18 |
 | M3 World | Hub, 5 to 8 launchers, parked cars to grab | A new player finds a launcher within 30 seconds | Done Oct 28. Parked cars dropped; a Teleport menu instead |
-| M4 Obby | Obby world 1 with checkpoints | 20 stages clearable with mid tier jets | All 20 stages built. Not signed off: Brian can't clear the ring stages (18 to 20) yet, and the world prize hasn't been tested live |
-| M5 Social | Leaderboards, replays, launcher record signs | Other players can watch your best run | Replays of your own runs done. Global leaderboards done (Nov 16), not tested with a second account. Launcher record signs done (Nov 16): all six stand at their launchers and show this week and all time, and real flights have set records; not yet tested across two servers. Watching others not started |
-| M6 Rebirth | Rebirth flow, rebirth cars, obby world 2 | A full rebirth cycle works end to end | Not started |
+| M4 Obby | Obby world 1 with checkpoints | 20 stages clearable with mid tier jets | Done Dec 1. Signed off by Brian |
+| M5 Social | Leaderboards, replays, launcher record signs | Other players can watch your best run | Done Dec 1. Signed off by Brian with replays of your own runs, global leaderboards, and launcher record signs. Watching other players' runs and callout banners were dropped |
+| M6 Rebirth | Rebirth flow, rebirth cars, obby world 2 | A full rebirth cycle works end to end | Built: rebirth, pay multiplier, rebirth cars, trails, nameplate, and rebirth board. Left: a full cycle tested end to end. Obby world 2 waits until later |
 | M7 Launch | Polish, icon, thumbnails, mobile testing | Public release | Not started. Blockers listed in the Nov 1 release audit |
 
 ### Built outside the milestones

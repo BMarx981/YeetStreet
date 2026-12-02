@@ -1427,7 +1427,8 @@ local function buildGrazers(parent: Instance, area: MapLayout.Area, rect: Scatte
 			area.X + entry.X,
 			area.Z + entry.Z,
 			math.rad(entry.Heading),
-			entry.Seed
+			entry.Seed,
+			entry.Hit
 		)
 	end
 end
@@ -1451,7 +1452,7 @@ local function buildSpino(parent: Instance, area: MapLayout.Area, rect: Scatter.
 		area.X + S.X,
 		area.Z + S.Z,
 		math.rad(S.Heading),
-		{ tuning = S :: any, name = "Spinosaurus" }
+		{ tuning = S :: any, name = "Spinosaurus", hit = S.Hit }
 	)
 	CollectionService:AddTag(model, "DinoNpc")
 end

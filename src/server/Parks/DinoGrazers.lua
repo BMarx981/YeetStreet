@@ -8,6 +8,9 @@
 -- NPC's middle, facing its way. The model is tagged DinoNpc, with its Look
 -- attribute naming the dino car it looks like and its Mode attribute the
 -- brain's mode. Each client draws it from those (DinoNpcLook).
+--
+-- A car that crashes into it (DinoHits) makes it stumble, then run from that
+-- car, and pays like a palm tree if the car was on a run in the air.
 -- Numbers are in Tuning.Dino.Grazers.
 
 local CollectionService = game:GetService("CollectionService")
@@ -18,13 +21,15 @@ local Grazer = require(ReplicatedStorage.Grazer)
 local Rex = require(ReplicatedStorage.Rex)
 local Rng = require(ReplicatedStorage.Rng)
 local Tuning = require(ReplicatedStorage.Tuning)
+local DinoHits = require(script.Parent.DinoHits)
 
 local G: Grazer.Tuning = Tuning.Dino.Grazers :: any
 
 local DinoGrazers = {}
 
 -- Starts the NPC that looks like the dino car `look` in `model`, at x, z
--- facing `heading`, picking where to roam from `seed`.
+-- facing `heading`, picking where to roam from `seed`, with the body `hit`
+-- that cars crash into.
 function DinoGrazers.start(
 	model: Model,
 	territory: Rex.Territory,
@@ -32,7 +37,8 @@ function DinoGrazers.start(
 	x: number,
 	z: number,
 	heading: number,
-	seed: number
+	seed: number,
+	hit: DinoHits.Hit
 )
 	local root = Instance.new("Part")
 	root.Name = "Root"
@@ -50,6 +56,7 @@ function DinoGrazers.start(
 	local s = Grazer.new(x, z, heading)
 	local rng = Rng.new(seed)
 	local carsFolder = workspace:WaitForChild("Cars")
+	local crashes = DinoHits.new(hit, territory.floor)
 	local function place()
 		root.CFrame = CFrame.new(s.x, territory.floor, s.z) * CFrame.Angles(0, s.heading, 0)
 		if model:GetAttribute("Mode") ~= s.mode then
@@ -72,6 +79,9 @@ function DinoGrazers.start(
 			end
 		end
 		Grazer.step(s, cars, territory, rng, dt, G)
+		for _, car in crashes(s.x, s.z, s.heading) do
+			Grazer.hit(s, car)
+		end
 		place()
 	end)
 end

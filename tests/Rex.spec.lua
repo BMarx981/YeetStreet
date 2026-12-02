@@ -256,6 +256,38 @@ Check.test("let go, it rests for the seconds given, ignoring cars, then hunts ag
 	Check.eq(s.mode ~= "rest", true, "hunting again")
 end)
 
+Check.test("provoked by a car, it goes after that car, even one it would not have spotted", function()
+	for _, mode in { "roam", "rest", "recover" } do
+		local s = Rex.new(0, 0, 0)
+		if mode == "rest" then
+			Rex.letGo(s, 10)
+		elseif mode == "recover" then
+			s.mode = "recover"
+		end
+		local far = car("far", 0, GROUND, -(TUNING.Sight + 50))
+		Rex.provoke(s, "far")
+		Check.eq(s.mode, "chase", mode)
+		Check.eq(s.target, "far", mode)
+		local start = (far.x - s.x) ^ 2 + (far.z - s.z) ^ 2
+		run(s, { far }, 1)
+		Check.eq((far.x - s.x) ^ 2 + (far.z - s.z) ^ 2 < start, true, `{mode}: closer`)
+	end
+end)
+
+Check.test("provoked while it holds a car or lunges, it carries on", function()
+	local s = Rex.new(0, 0, 0)
+	local cars = { car("parked", 0, GROUND, -80) }
+	run(s, cars, TUNING.WindUp + TUNING.Snap + 0.1)
+	Check.eq(s.mode, "hold")
+	Rex.provoke(s, "other")
+	Check.eq(s.mode, "hold", "still holding")
+	local t = Rex.new(0, 0, 0)
+	run(t, { car("parked", 0, GROUND, -80) }, 0.1)
+	Check.eq(t.mode, "lunge")
+	Rex.provoke(t, "other")
+	Check.eq(t.mode, "lunge", "still lunging")
+end)
+
 Check.test("held, a car slips free with EscapeJets seconds of jets in the grip", function()
 	Check.eq(Rex.grip(0.5, 0.2, false, TUNING), "hold", "too few jets yet")
 	Check.eq(Rex.grip(0.9, TUNING.EscapeJets, false, TUNING), "slip", "enough jets")

@@ -1392,6 +1392,7 @@ Tuning.Score = {
 		["Wrecking ball"] = 300, -- smacked by one of Downtown's (ScoreService)
 		Kaiju = 500, -- caught by Downtown's kaiju in the air (ScoreService)
 		Spinosaurus = 300, -- caught by Dino Valley's Spinosaurus in the air (ScoreService)
+		Dino = 200, -- crashing into a Dino Valley dino NPC (Parks.DinoHits)
 		Zapped = 300, -- blasted by the kaiju's laser (ScoreService)
 		-- Flung over the gravitron's rim, by how fast it spun (ScoreService)
 		Gravitron = 200,
@@ -4251,13 +4252,32 @@ Tuning.Dino = {
 	-- to from its Seed. They roam wherever the palm trees may stand and run
 	-- from cars; Grazer says what each number does. RunSpeed is well under
 	-- every car's top speed, so a car can always catch one. Body is how far
-	-- its middle stays from the trees' edges and keep-outs.
+	-- its middle stays from the trees' edges and keep-outs. A car crashes into
+	-- one (DinoBump) when its hull's middle comes within Hit.Radius of the
+	-- line from Hit.Back behind its middle to Hit.Front ahead, up to
+	-- Hit.Height high; the tail doesn't count.
 	Grazers = {
 		Scale = 3,
 		Herd = {
-			{ Look = "Brachiosaurus", X = -400, Z = 200, Heading = 120, Seed = 21 },
-			{ Look = "Triceratops", X = 300, Z = -500, Heading = -60, Seed = 22 },
+			{
+				Look = "Brachiosaurus",
+				X = -400,
+				Z = 200,
+				Heading = 120,
+				Seed = 21,
+				Hit = { Front = 17, Back = 12, Radius = 10, Height = 25 },
+			},
+			{
+				Look = "Triceratops",
+				X = 300,
+				Z = -500,
+				Heading = -60,
+				Seed = 22,
+				Hit = { Front = 17, Back = 11, Radius = 10, Height = 16 },
+			},
 		},
+		-- After a car crashes into an NPC, seconds before that car can again.
+		HitRest = 2,
 		WalkSpeed = 10,
 		RunSpeed = 45,
 		Accel = 40,
@@ -4412,6 +4432,8 @@ Tuning.Dino = {
 		},
 		-- Only ChompRate is used: how often its jaws chomp while it chews.
 		Look = { ChompRate = 3 },
+		-- Its body for crashes, as in Tuning.Dino.Grazers.Herd.
+		Hit = { Front = 18, Back = 13, Radius = 10, Height = 17 },
 	},
 	-- The pterodactyl (Ptero; Parks.DinoPtero runs it). It perches on a
 	-- rock spire at X, Z in the park facing Heading degrees, takes off after

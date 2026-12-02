@@ -44,6 +44,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local Rex = require(ReplicatedStorage.Rex)
 local Rng = require(ReplicatedStorage.Rng)
 local Tuning = require(ReplicatedStorage.Tuning)
+local DinoHits = require(script.Parent.DinoHits)
 
 -- How quickly the head settles back after a lunge, per second.
 local HEAD_SETTLE = 8
@@ -61,10 +62,12 @@ local HOLD_SPARE = 2
 local DinoRex = {}
 
 -- A creature's numbers, shaped like Tuning.Dino.Rex, and its name, which
--- pays as the target when it snaps a car out of the air.
+-- pays as the target when it snaps a car out of the air. With `hit`, cars
+-- crash into its body (DinoHits), and it goes after a car that does.
 export type Options = {
 	tuning: typeof(Tuning.Dino.Rex),
 	name: string,
+	hit: DinoHits.Hit?,
 }
 
 -- Its numbers and name, and where it holds a car's middle and a player's
@@ -217,6 +220,8 @@ end
 -- `territory`, or with `options` another creature that hunts the same way.
 function DinoRex.start(model: Model, territory: Rex.Territory, x: number, z: number, heading: number, options: Options?)
 	local kind = kindOf(options or { tuning = Tuning.Dino.Rex, name = "T-Rex" })
+	local hit = options and options.hit
+	local crashes = if hit then DinoHits.new(hit, territory.floor) else nil
 	local R, H = kind.R, kind.R.Head
 	local root = marker(model, "Root", Vector3.one)
 	local head = marker(model, "Head", H.Size)
@@ -292,6 +297,11 @@ function DinoRex.start(model: Model, territory: Rex.Territory, x: number, z: num
 			end
 		end
 		local caught = Rex.step(s, cars, territory, rng, dt, R)
+		if crashes then
+			for _, car in crashes(s.x, s.z, s.heading) do
+				Rex.provoke(s, car)
+			end
+		end
 		if caught then
 			local person = Players:GetPlayerFromCharacter(caught)
 			local driver = person or driverOf(caught)

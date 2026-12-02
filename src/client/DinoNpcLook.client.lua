@@ -15,6 +15,9 @@
 -- Head, so it lunges, rears and shakes a held car with its whole body. While
 -- its Chewing attribute is set its jaw chomps at Tuning.Dino.Spino's
 -- ChompRate.
+--
+-- While its Mode attribute is "stumble" (a car crashed into it), it rocks
+-- side to side on its feet, settling over Tuning.Dino.Grazers.StumbleTime.
 -- Numbers are in Tuning.Dino.Grazers.
 
 local CollectionService = game:GetService("CollectionService")
@@ -27,11 +30,15 @@ local Tuning = require(ReplicatedStorage.Tuning)
 
 local SCALE: number = Tuning.Dino.Grazers.Scale
 local CHOMP_RATE: number = Tuning.Dino.Spino.Look.ChompRate
+local STUMBLE_TIME: number = Tuning.Dino.Grazers.StumbleTime
 -- Past this far from the camera an NPC is left where it was last drawn.
 local DRAW_DISTANCE = 2000
 -- How quickly it glides after the server's moves, per second, as the T-Rex
 -- does (TRexLook).
 local SMOOTH = 15
+-- A stumble rocks it this far each way, this many times a second.
+local STUMBLE_DEGREES = 14
+local STUMBLE_RATE = 2.5
 
 local looks = Instance.new("Folder")
 looks.Name = "DinoNpcLooks"
@@ -57,6 +64,7 @@ type Npc = {
 	lift: number, -- studs from Root up to the hull's middle, so the feet touch the ground
 	moves: DinoLegs.Moves,
 	shown: CFrame?, -- where Root is drawn, gliding after the server's
+	stumbledAt: number?, -- when its stumble began, while it stumbles
 }
 
 local npcs: { [Model]: Npc } = {}
@@ -115,7 +123,21 @@ local function add(model: Model)
 		lift = -lowest,
 		moves = DinoLegs.newMoves(),
 		shown = nil,
+		stumbledAt = nil,
 	}
+end
+
+-- How far it rocks this frame, in radians: none unless it stumbles.
+local function rock(npc: Npc): number
+	if npc.model:GetAttribute("Mode") ~= "stumble" then
+		npc.stumbledAt = nil
+		return 0
+	end
+	local now = os.clock()
+	local since = now - (npc.stumbledAt or now)
+	npc.stumbledAt = npc.stumbledAt or now
+	local fade = math.max(1 - since / STUMBLE_TIME, 0)
+	return math.rad(STUMBLE_DEGREES) * fade * math.sin(2 * math.pi * STUMBLE_RATE * since)
 end
 
 -- Where its Root should be drawn this frame: at Root, or for a hunter where
@@ -183,7 +205,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 		if (at.Position - eye).Magnitude > DRAW_DISTANCE then
 			continue
 		end
-		local body = at * CFrame.new(0, npc.lift, 0)
+		local body = at * CFrame.Angles(0, 0, rock(npc)) * CFrame.new(0, npc.lift, 0)
 		local jaw = jawTurn(npc)
 		for _, piece in npc.pieces do
 			local frame = body * piece.offset

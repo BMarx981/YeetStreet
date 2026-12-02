@@ -74,6 +74,6 @@ Keep game logic that can be pure (scoring, combo decay, upgrade costs, rebirth m
 
 ## Current milestone
 
-M4 Obby: obby world 1 with checkpoints. Done when all 20 stages can be cleared with mid tier Jets (Jets 20).
+M6 Rebirth: a full rebirth cycle works end to end.
 
-All 20 stages are built. Still open: Brian can't clear the ring stages (18 to 20) yet; their holes were made bigger on Nov 15, and the world prize hasn't been tested with a real account. The plan's milestone table shows the status of every milestone and the work done outside them. M5 replays are done; M5 leaderboards and M6 rebirth are next.
+M4 Obby and M5 Social were signed off on Dec 1. Rebirth is built; what's left is testing a full cycle end to end. Obby world 2 waits until later. Park unlocks are being planned on branch park-unlocks. The plan's milestone table shows the status of every milestone and the work done outside them.
