@@ -18,6 +18,15 @@
 --
 -- While its Mode attribute is "stumble" (a car crashed into it), it rocks
 -- side to side on its feet, settling over Tuning.Dino.Grazers.StumbleTime.
+--
+-- Each footfall thuds, and it calls as it starts to run from a car, or for
+-- a hunter to chase one (Tuning.Dino.Grazers.Sounds), from its body.
+-- While the park is put away (the :dino admin command), so is the drawing.
+-- The model, Root and Head are recorded for replays (ReplayWorld.follow).
+-- During one it is drawn from the recording, jumping there
+-- (Tuning.Replay.Jump) as the replay starts or scrubs, its tail, jaw and
+-- stumble on the replay's clock, and it calls as the replay passes the
+-- moment it did.
 -- Numbers are in Tuning.Dino.Grazers.
 
 local CollectionService = game:GetService("CollectionService")
@@ -27,6 +36,7 @@ local RunService = game:GetService("RunService")
 local DinoCars = require(ReplicatedStorage.DinoCars)
 local DinoLegs = require(ReplicatedStorage.DinoLegs)
 local Tuning = require(ReplicatedStorage.Tuning)
+local ReplayWorld = require(script.Parent.ReplayWorld)
 
 -- Unless its Scale attribute says otherwise.
 local SCALE: number = Tuning.Dino.Grazers.Scale
@@ -40,6 +50,14 @@ local SMOOTH = 15
 -- A stumble rocks it this far each way, this many times a second.
 local STUMBLE_DEGREES = 14
 local STUMBLE_RATE = 2.5
+local SOUNDS = Tuning.Dino.Grazers.Sounds
+-- A footfall thuds only while its legs swing at least this far, and at
+-- least STEP_GAP seconds after the last.
+local STEP_FROM = math.rad(3)
+local STEP_GAP = 0.2
+-- The mode it calls on starting, by what it was: a plant eater running, a
+-- hunter chasing.
+local CALLS: { [string]: string } = { flee = "roam", chase = "roam" }
 
 local looks = Instance.new("Folder")
 looks.Name = "DinoNpcLooks"
@@ -66,6 +84,11 @@ type Npc = {
 	moves: DinoLegs.Moves,
 	shown: CFrame?, -- where Root is drawn, gliding after the server's
 	stumbledAt: number?, -- when its stumble began, while it stumbles
+	step: Sound,
+	call: Sound,
+	footfall: number, -- which half stride its legs are in
+	steppedAt: number,
+	lastMode: any,
 }
 
 local npcs: { [Model]: Npc } = {}
@@ -116,6 +139,27 @@ local function add(model: Model)
 	local head = model:FindFirstChild("Head")
 	local headRest = model:GetAttribute("HeadRest")
 	local hunter = head and head:IsA("BasePart") and typeof(headRest) == "Vector3"
+	for _, followed in { model, root, if hunter then head else nil } do
+		ReplayWorld.follow(followed :: Instance)
+	end
+	-- Its sounds come from its body.
+	local voice = pieces[1].part
+	for _, piece in pieces do
+		if piece.part.Name == "body" then
+			voice = piece.part
+		end
+	end
+	local pitch = SOUNDS.Pitch[look] or { Step = 1, Call = 1 }
+	local function sound(name: string, spec: { Id: string, Volume: number, Hearing: number }, speed: number): Sound
+		local made = Instance.new("Sound")
+		made.Name = name
+		made.SoundId = spec.Id
+		made.Volume = spec.Volume
+		made.PlaybackSpeed = speed
+		made.RollOffMaxDistance = spec.Hearing
+		made.Parent = voice
+		return made
+	end
 	npcs[model] = {
 		model = model,
 		root = root,
@@ -127,39 +171,80 @@ local function add(model: Model)
 		moves = DinoLegs.newMoves(),
 		shown = nil,
 		stumbledAt = nil,
+		step = sound("Step", SOUNDS.Step, pitch.Step),
+		call = sound("Call", SOUNDS.Call, pitch.Call),
+		footfall = 0,
+		steppedAt = 0,
+		lastMode = model:GetAttribute("Mode"),
 	}
 end
 
--- How far it rocks this frame, in radians: none unless it stumbles.
-local function rock(npc: Npc): number
-	if npc.model:GetAttribute("Mode") ~= "stumble" then
+-- How far it rocks this frame, in radians: none unless it stumbles. In a
+-- replay, from when the recording says the stumble began.
+local function rock(npc: Npc, mode: any, clock: number, watching: boolean): number
+	if mode ~= "stumble" then
 		npc.stumbledAt = nil
 		return 0
 	end
-	local now = os.clock()
-	local since = now - (npc.stumbledAt or now)
-	npc.stumbledAt = npc.stumbledAt or now
+	local change = if watching then ReplayWorld.lastChange(npc.model, "Mode") else nil
+	local began = if change then change.t else (npc.stumbledAt or clock)
+	npc.stumbledAt = began
+	local since = clock - began
 	local fade = math.max(1 - since / STUMBLE_TIME, 0)
 	return math.rad(STUMBLE_DEGREES) * fade * math.sin(2 * math.pi * STUMBLE_RATE * since)
 end
 
 -- Where its Root should be drawn this frame: at Root, or for a hunter where
--- its Head says.
+-- its Head says, as the world being drawn has them.
 local function target(npc: Npc): CFrame
 	local head, headRest = npc.head, npc.headRest
 	if head and headRest then
-		return head.CFrame * headRest:Inverse()
+		return ReplayWorld.cframe(head) * headRest:Inverse()
 	end
-	return npc.root.CFrame
+	return ReplayWorld.cframe(npc.root)
 end
 
 -- Its jaw's turn: chomping steadily while it chews, otherwise with its steps.
-local function jawTurn(npc: Npc): CFrame
-	if npc.model:GetAttribute("Chewing") == true then
-		local phase = (2 * math.pi * CHOMP_RATE * os.clock()) % (2 * math.pi)
+local function jawTurn(npc: Npc, clock: number): CFrame
+	if ReplayWorld.attribute(npc.model, "Chewing") == true then
+		local phase = (2 * math.pi * CHOMP_RATE * clock) % (2 * math.pi)
 		return DinoCars.jawTurn({ phase = phase, size = DinoLegs.reach(math.huge), flying = 0 })
 	end
 	return DinoCars.jawTurn(npc.moves)
+end
+
+-- Calls as it starts to run or chase: live as its mode changes, in a replay
+-- as the replay passes the change.
+local function calls(npc: Npc, mode: any, watching: boolean)
+	if watching then
+		local change, from = ReplayWorld.lastChange(npc.model, "Mode")
+		if
+			change
+			and CALLS[change.value] ~= nil
+			and CALLS[change.value] == from
+			and #ReplayWorld.passed(npc.model, "Mode") > 0
+		then
+			npc.call:Play()
+		end
+	elseif mode ~= npc.lastMode and CALLS[mode] ~= nil and CALLS[mode] == npc.lastMode then
+		npc.call:Play()
+	end
+	npc.lastMode = mode
+end
+
+-- Thuds as each foot comes down: every half stride while it walks, louder
+-- the bigger its stride.
+local function steps(npc: Npc, clock: number)
+	local moves = npc.moves
+	local footfall = math.floor(moves.phase / math.pi)
+	if footfall ~= npc.footfall then
+		npc.footfall = footfall
+		if moves.size >= STEP_FROM and clock - npc.steppedAt >= STEP_GAP then
+			npc.steppedAt = clock
+			npc.step.Volume = SOUNDS.Step.Volume * math.clamp(moves.size / DinoLegs.reach(math.huge), 0.3, 1)
+			npc.step:Play()
+		end
+	end
 end
 
 local function remove(model: Model)
@@ -191,25 +276,41 @@ RunService.RenderStepped:Connect(function(dt: number)
 	local eye = if camera then camera.CFrame.Position else Vector3.zero
 	local parts: { BasePart } = {}
 	local frames: { CFrame } = {}
-	local tailTurn = DinoCars.tailTurn(os.clock())
+	local watching = ReplayWorld.isWatching()
+	local clock = ReplayWorld.time()
+	local tailTurn = DinoCars.tailTurn(clock)
 	for model, npc in npcs do
 		if model.Parent == nil then
 			remove(model)
 			continue
 		end
+		-- The :dino command can put the park away; the drawing goes with it.
+		local shown = model:IsDescendantOf(workspace)
+		if (npc.folder.Parent ~= nil) ~= shown then
+			npc.folder.Parent = if shown then looks else nil
+		end
+		if not shown then
+			continue
+		end
+		local mode = ReplayWorld.attribute(model, "Mode")
+		calls(npc, mode, watching)
 		local goal = target(npc)
 		local last = npc.shown
+		if last and (goal.Position - last.Position).Magnitude > Tuning.Replay.Jump then
+			last = goal
+		end
 		local at = if last then last:Lerp(goal, 1 - math.exp(-SMOOTH * dt)) else goal
 		npc.shown = at
 		-- Its legs step as its car's would at its speed, not slowed by its
 		-- size, so a walk still shows a stride and a run a full one.
 		local speed = if last and dt > 0 then (at.Position - last.Position):Dot(at.LookVector) / dt else 0
 		DinoLegs.step(npc.moves, speed, false, dt)
+		steps(npc, clock)
 		if (at.Position - eye).Magnitude > DRAW_DISTANCE then
 			continue
 		end
-		local body = at * CFrame.Angles(0, 0, rock(npc)) * CFrame.new(0, npc.lift, 0)
-		local jaw = jawTurn(npc)
+		local body = at * CFrame.Angles(0, 0, rock(npc, mode, clock, watching)) * CFrame.new(0, npc.lift, 0)
+		local jaw = jawTurn(npc, clock)
 		for _, piece in npc.pieces do
 			local frame = body * piece.offset
 			local pivot = piece.at

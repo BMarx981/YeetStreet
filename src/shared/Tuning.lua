@@ -4292,6 +4292,19 @@ Tuning.Dino = {
 		-- Studs a second a car must be going for touching an NPC to count as
 		-- a crash, so a parked car doesn't keep knocking it.
 		HitSpeed = 20,
+		-- Only for sounds (DinoNpcLook). Each footfall thuds (Step), louder
+		-- the bigger its stride, heard out to Hearing. Starting to run from a
+		-- car, or the Spinosaurus starting a chase, it calls (Call: the
+		-- T-Rex's roar). Pitch by Look, bigger dinos deeper.
+		Sounds = {
+			Step = { Id = "rbxassetid://9113480917", Volume = 0.7, Hearing = 500 },
+			Call = { Id = "rbxassetid://9125474229", Volume = 1, Hearing = 900 },
+			Pitch = {
+				Brachiosaurus = { Step = 0.3, Call = 0.3 },
+				Triceratops = { Step = 0.55, Call = 0.9 },
+				Spinosaurus = { Step = 0.5, Call = 0.6 },
+			},
+		},
 		WalkSpeed = 10,
 		RunSpeed = 45,
 		Accel = 40,
