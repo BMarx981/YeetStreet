@@ -132,6 +132,45 @@ function Rebirth.reset(state: State, ladder: { Car }): State
 	return after
 end
 
+-- Progress never reaches 1 before the needed car is owned, so having the cash
+-- for it doesn't read as ready.
+local PROGRESS_BEFORE_OWNED = 0.99
+
+-- How close a player owning `cars`, with `cash` and `rebirths` so far, is to
+-- their next rebirth: the cash toward the price of the car it needs, from 0
+-- up to PROGRESS_BEFORE_OWNED, and 1 once they own that car. A needed car
+-- with no price, or missing from the ladder, waits at PROGRESS_BEFORE_OWNED.
+function Rebirth.progress(cars: { string }, cash: number, rebirths: number, ladder: { Car }, tuning: Tuning): number
+	local needed = Rebirth.neededCar(rebirths, tuning)
+	if table.find(cars, needed) then
+		return 1
+	end
+	local car = findCar(ladder, needed)
+	if not car or car.Price <= 0 then
+		return PROGRESS_BEFORE_OWNED
+	end
+	return math.clamp(cash / car.Price, 0, PROGRESS_BEFORE_OWNED)
+end
+
+-- A progress as a whole percent, rounded down.
+function Rebirth.percent(progress: number): number
+	return math.floor(progress * 100 + 1e-9)
+end
+
+export type ChipState = "Hidden" | "Progress" | "Ready"
+
+-- What the rebirth chip on the screen shows (RebirthChip): the REBIRTH button
+-- once the needed car is owned, even if the player dismissed the chip;
+-- otherwise the progress from `showAt` on, unless dismissed.
+function Rebirth.chip(progress: number, dismissed: boolean, showAt: number): ChipState
+	if progress >= 1 then
+		return "Ready"
+	elseif dismissed or progress < showAt then
+		return "Hidden"
+	end
+	return "Progress"
+end
+
 -- Rebirths a player with `rebirths` so far. Fails with "NeedsCar". The caller
 -- adds one to the player's rebirths.
 function Rebirth.rebirth(state: State, rebirths: number, ladder: { Car }, tuning: Tuning): (State?, string?)

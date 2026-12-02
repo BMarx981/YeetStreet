@@ -161,4 +161,58 @@ Check.test("count keeps a saved whole number of rebirths and starts anything els
 	Check.eq(Rebirth.count(math.huge), 0, "infinity")
 end)
 
+local function priced(id: string, price: number): Rebirth.Car
+	local c = car(id)
+	c.Price = price
+	return c
+end
+
+local PRICED: { Rebirth.Car } = {
+	priced("Junker", 0),
+	priced("Axolotl", 125000),
+	priced("Phoenix", 250000),
+	priced("Comet", 0),
+}
+
+Check.test("progress is cash toward the car the next rebirth needs", function()
+	Check.eq(Rebirth.progress({ "Junker" }, 0, 0, PRICED, T), 0, "no cash")
+	Check.eq(Rebirth.progress({ "Junker" }, 62500, 0, PRICED, T), 0.5, "half the Axolotl")
+	Check.eq(Rebirth.progress({ "Junker" }, 62500, 1, PRICED, T), 0.25, "a quarter of the Phoenix")
+end)
+
+Check.test("progress stays under 1 until the needed car is owned, even with the cash for it", function()
+	Check.eq(Rebirth.progress({ "Junker" }, 125000, 0, PRICED, T), 0.99, "exactly its price")
+	Check.eq(Rebirth.progress({ "Junker" }, 9000000, 0, PRICED, T), 0.99, "far more")
+	Check.eq(Rebirth.progress({ "Junker", "Axolotl" }, 0, 0, PRICED, T), 1, "owned, no cash")
+end)
+
+Check.test("progress ignores a car owned for another rebirth", function()
+	Check.eq(Rebirth.progress({ "Junker", "Axolotl" }, 0, 1, PRICED, T), 0, "Axolotl at rebirth 2")
+end)
+
+Check.test("progress toward a car with no price or not on the ladder waits at the cap", function()
+	Check.eq(Rebirth.progress({ "Junker" }, 0, 2, PRICED, T), 0.99, "free Comet")
+	Check.eq(Rebirth.progress({ "Junker" }, 0, 3, PRICED, T), 0.99, "Eclipse missing")
+end)
+
+Check.test("percent rounds progress down to a whole number", function()
+	Check.eq(Rebirth.percent(0), 0, "0")
+	Check.eq(Rebirth.percent(0.5), 50, "half")
+	Check.eq(Rebirth.percent(0.6259), 62, "62.59")
+	Check.eq(Rebirth.percent(0.99), 99, "cap")
+	Check.eq(Rebirth.percent(1), 100, "owned")
+end)
+
+Check.test("the chip shows progress from ShowAt, and the button once the car is owned", function()
+	Check.eq(Rebirth.chip(0.49, false, 0.5), "Hidden", "under ShowAt")
+	Check.eq(Rebirth.chip(0.5, false, 0.5), "Progress", "at ShowAt")
+	Check.eq(Rebirth.chip(0.99, false, 0.5), "Progress", "at the cap")
+	Check.eq(Rebirth.chip(1, false, 0.5), "Ready", "owned")
+end)
+
+Check.test("a dismissed chip hides its progress but still pops the button", function()
+	Check.eq(Rebirth.chip(0.8, true, 0.5), "Hidden", "dismissed progress")
+	Check.eq(Rebirth.chip(1, true, 0.5), "Ready", "dismissed, then owned")
+end)
+
 Check.finish("Rebirth")

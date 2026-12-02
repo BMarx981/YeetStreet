@@ -25,7 +25,7 @@ local localPlayer = Players.LocalPlayer :: Player
 local gui = Instance.new("ScreenGui")
 gui.Name = "RebirthBanner"
 gui.ResetOnSpawn = false
-gui.DisplayOrder = 4 -- under the garage panel
+gui.DisplayOrder = 6 -- above the garage panel, where players rebirth
 gui.Parent = localPlayer:WaitForChild("PlayerGui")
 
 local banner = UiStyle.text("Banner", gui, 34, true)

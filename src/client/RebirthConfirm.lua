@@ -83,7 +83,7 @@ function RebirthConfirm.new(parent: Instance): Confirm
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "RebirthConfirm"
 	gui.ResetOnSpawn = false
-	gui.DisplayOrder = 6 -- above the garage panel
+	gui.DisplayOrder = 7 -- above the garage panel and the rebirth chip
 	gui.Parent = parent
 
 	local panel, closeButton = UiStyle.panel(gui, "REBIRTH?", Vector2.new(560, 440))

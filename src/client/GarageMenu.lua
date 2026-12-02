@@ -7,7 +7,8 @@
 -- player has won a prize jet flame (FlameService), a JET FLAME row under
 -- REBIRTH turns it on and off, and once they have more than one trail to
 -- pick from, a TRAIL row switches between them and off (TrailService). The
--- Cars tab starts with a REBIRTH row, which asks on RebirthConfirm first.
+-- Cars tab starts with a REBIRTH row, which asks on RebirthConfirm first,
+-- as does the REBIRTH button on the rebirth chip (RebirthChip).
 -- The Limiteds tab lists the player's limiteds and the ones on sale now,
 -- with the time left and a Robux button (RobuxShop).
 -- Within Tuning.Garage.Reach of a model tagged Garage, the ring painted on
@@ -15,7 +16,7 @@
 -- on a keyboard, or the GARAGE button that shows inside the ring. Anywhere
 -- else, the GARAGE button at the left end of the top right row (left of
 -- REPLAY while it shows) opens it away from a garage while the car is on the
--- ground: only the Upgrades, Cars and Event tabs, no REBIRTH row. C on a
+-- ground: only the Upgrades, Cars and Event tabs. C on a
 -- keyboard and X on a gamepad open it either way, on the Upgrades tab while
 -- a level is affordable and no new car is, otherwise the Cars tab. The same
 -- keys, the panel's X button, and gamepad B close it. During bone rain the
@@ -59,6 +60,7 @@ local Trails = require(ReplicatedStorage.Trails)
 local Tuning = require(ReplicatedStorage.Tuning)
 local CarPreview = require(script.Parent.CarPreview)
 local DinoSpin = require(script.Parent.DinoSpin)
+local RebirthChip = require(script.Parent.RebirthChip)
 local RebirthConfirm = require(script.Parent.RebirthConfirm)
 local ReplayControls = require(script.Parent.ReplayControls)
 local UiStyle = require(script.Parent.UiStyle)
@@ -851,7 +853,6 @@ local function build()
 		limitedsTab.Visible = not away
 		eventTab.Position = if away then limitedsSpot else eventSpot
 		bonesTab.Position = if away then eventSpot else bonesSpot
-		rebirthRow.frame.Visible = not away
 		upgradesList.Visible = tab == "Upgrades"
 		carsList.Visible = tab == "Cars"
 		limitedsList.Visible = tab == "Limiteds"
@@ -866,15 +867,23 @@ local function build()
 
 	-- Sends one request to the server and reports how it went. The row it came
 	-- from bounces and flashes when it goes through, and `after` gets what the
-	-- server sent back.
-	local function ask(remoteName: string, arg: string, success: string, r: Row, seed: number?, after: ((string?) -> ())?)
+	-- server sent back. Returns whether it went through and the line it put
+	-- in the status, if any.
+	local function ask(
+		remoteName: string,
+		arg: string,
+		success: string,
+		r: Row,
+		seed: number?,
+		after: ((string?) -> ())?
+	): (boolean, string?)
 		if busy then
-			return
+			return false, nil
 		end
 		local remote = ReplicatedStorage:FindFirstChild(remoteName)
 		if not (remote and remote:IsA("RemoteFunction")) then
 			status.Text = "The garage isn't ready yet."
-			return
+			return false, status.Text
 		end
 		busy = true
 		status.Text = ""
@@ -901,6 +910,7 @@ local function build()
 		else
 			UiStyle.play("Denied")
 		end
+		return ok and done == true, status.Text
 	end
 
 	for _, info in STATS do
@@ -995,10 +1005,9 @@ local function build()
 	end)
 
 	local confirm = RebirthConfirm.new(player:WaitForChild("PlayerGui"))
-	rebirthRow.button.Activated:Connect(function()
-		if not rebirthRow.button.Active then
-			return
-		end
+	-- Asks on the confirm screen, then rebirths. `refused` hears why, if the
+	-- server says no.
+	local function askRebirth(refused: ((string) -> ())?)
 		local rebirths = Rebirth.count(player:GetAttribute("Rebirths"))
 		local summary: RebirthConfirm.Summary = {
 			cash = number("Cash"),
@@ -1009,9 +1018,18 @@ local function build()
 		}
 		confirm.ask(summary, function()
 			local pay = Rebirth.payMultiplier(rebirths + 1, Tuning.Rebirth)
-			ask("RequestRebirth", "", `Reborn! Run pay is now x{pay}.`, rebirthRow)
+			local done, line = ask("RequestRebirth", "", `Reborn! Run pay is now x{pay}.`, rebirthRow)
+			if not done and line and refused then
+				refused(line)
+			end
 		end)
+	end
+	rebirthRow.button.Activated:Connect(function()
+		if rebirthRow.button.Active then
+			askRebirth(nil)
+		end
 	end)
+	RebirthChip.new(player:WaitForChild("PlayerGui"), askRebirth)
 
 	local spin = DinoSpin.new(player:WaitForChild("PlayerGui"))
 	local function spinTo(winner: string)

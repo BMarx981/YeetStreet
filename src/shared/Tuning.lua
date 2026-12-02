@@ -990,6 +990,16 @@ Tuning.RebirthFx = {
 	SoundReach = 150, -- studs it can be heard from
 }
 
+-- The rebirth chip on the right of the screen (RebirthChip): progress toward
+-- the next rebirth, then a REBIRTH button once the needed car is owned.
+Tuning.RebirthChip = {
+	ShowAt = 0.5, -- progress (Rebirth.progress) at which the chip appears
+	Height = 0.27, -- where its middle sits, as a share of the screen's height
+	Width = 220, -- pixels
+	ProblemTime = 3, -- seconds a refused rebirth's reason shows on the chip
+	PulseEvery = 5, -- seconds between bounces of the ready REBIRTH button
+}
+
 -- The nameplate over other players' cars (CarNameplate).
 Tuning.Nameplate = {
 	Lift = 6, -- studs above the hull's middle

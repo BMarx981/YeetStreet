@@ -346,6 +346,24 @@ Steps, one diff each:
 
 Full cycle test (Dec 2): a new player went through rebirths 1 to 5 in Studio on a :fresh save, and Brian's saves were put back after. The first rebirth used the garage's REBIRTH button and confirm screen, the rest the same remote. Each rebirth refused the wrong car (NeedsCar), each rebirth car stayed Locked until its rebirth, the reset and keep lists matched the confirm screen, scripted drops paid 2x to 6x times the clean streak, the trail showed in the air in each rebirth color (back to the first color at rebirth 4), the run card showed "Rebirth pay x5", the save survived two rejoins, and the rebirth board caught up within a minute. tests/RebirthCycle.spec.lua walks the same cycle on the pure modules. Found and fixed: the rebirth remote was named "Rebirth", the same as the Rebirth module in ReplicatedStorage, so the garage button found the module and said "The garage isn't ready yet." It is now RequestRebirth. Not checked: the nameplate (needs a second player) and the rebirth sound.
 
+### Rebirth chip picks (Dec 2, 2026)
+
+Brian asked for a REBIRTH button that pops up on the right of the screen once rebirth is available, drawn above the garage, and a dismissable indicator of how close the next rebirth is once it passes 50%.
+
+- **Progress:** cash toward the car the next rebirth needs, as a percent of its price. It stays at 99% at most until the player owns that car. It can drop when they spend on upgrades.
+- **Layout:** one chip on the right side of the screen, above the run card. From 50% it shows NEXT REBIRTH, a bar, and the percent. Once the player owns the needed car it pops into a big REBIRTH button with the new run pay.
+- **Button:** tapping it opens the same confirm screen, and the rebirth happens wherever the player is, as long as their wheels are on the ground. The garage's REBIRTH row shows everywhere too, not only at a garage.
+- **Dismiss:** an x on the progress chip hides it until the player owns the needed car, when the button pops up anyway. Nothing is saved: it comes back after a rejoin, and after each rebirth.
+- **Draw order:** the chip and the rebirth banner draw above the garage panel. The confirm screen draws above the chip.
+
+Steps, one diff each:
+
+1. Pure Rebirth.progress (cash toward the needed car, 1 once it's owned) and Rebirth.chip (hidden, progress, or ready, from the progress, whether it was dismissed, and Tuning.RebirthChip.ShowAt), with tests.
+2. A RebirthChip client module: the chip with its bar, percent, and x, popping into the REBIRTH button with a bounce and sound. GarageMenu wires its tap to the confirm screen and RequestRebirth, shows the chip any problem (like wheels off the ground), and shows the garage's REBIRTH row everywhere.
+3. Draw order: the chip and the rebirth banner above the garage, the confirm screen above the chip. Checked in Play by screenshot, at both chip states.
+
+All 3 steps done Dec 2. In Play, Brian's save showed NEXT REBIRTH 55%. A client-only Axolotl showed REBIRTH! x2 run pay, and tapping it opened the confirm screen over the garage. The server refused (no Axolotl in the real save), and the reason showed under the chip, which needed a two-line label. The x hid the chip through cash changes, and the button still popped once the car was owned.
+
 ## Leaderboards and replays
 
 Big jumps should be seen by the whole server, then remembered.
