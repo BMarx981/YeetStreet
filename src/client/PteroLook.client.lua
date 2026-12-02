@@ -1,9 +1,12 @@
 --!strict
 -- PteroLook (LocalScript) -> StarterPlayerScripts.PteroLook
--- Draws Dino Valley's pterodactyl on this client, in blocks like the T-Rex:
--- a brown body with a pale belly, a long pale beak, an orange crest swept
--- back off its head, yellow eyes, and wide rust-red wings with dark bones
--- along their front edges. Only for looks: cars pass through it.
+-- Draws Dino Valley's pterodactyl on this client, in blocks like the dino
+-- cars: a brown body with a pale belly and dark stripes over its back, a
+-- long pale beak with a dark mouth line and little cube teeth, an orange
+-- crest swept back off its head, square yellow eyes with slit pupils under
+-- heavy angry brows, wide rust-red wings striped dark with dark bones along
+-- their front edges, and three talons on each foot. Only for looks: cars
+-- pass through it.
 --
 -- The server moves one invisible part in workspace.Parks.Dino.Pterodactyl
 -- (Parks.DinoPtero): Talons, where its feet are, level and facing the way it
@@ -42,6 +45,10 @@ local CREST_COLOR = Color3.fromRGB(232, 120, 40)
 local BEAK_COLOR = Color3.fromRGB(232, 204, 120)
 local EYE_COLOR = Color3.fromRGB(250, 200, 40)
 local DARK_COLOR = Color3.fromRGB(20, 20, 20)
+local STRIPE_COLOR = Color3.fromRGB(96, 60, 38)
+local MOUTH_COLOR = Color3.fromRGB(150, 58, 58)
+local TOOTH_COLOR = Color3.fromRGB(245, 240, 225)
+local TALON_COLOR = Color3.fromRGB(130, 112, 92) -- the dino cars' (DinoDress.TalonColor)
 
 -- The body's middle is BODY_UP over its feet. Points below are in the
 -- body's frame (facing -Z) unless they say otherwise.
@@ -100,8 +107,10 @@ type Piece = { part: BasePart, bone: string, offset: CFrame }
 local pieces: { Piece } = {}
 local parts: { BasePart } = {}
 
-local function add(bone: string, size: Vector3, offset: CFrame, color: Color3): Part
-	local part = Instance.new("Part")
+-- A block on `bone`, or with `class` "WedgePart" a wedge, its point at the
+-- front of its bottom.
+local function add(bone: string, size: Vector3, offset: CFrame, color: Color3, class: string?): BasePart
+	local part = Instance.new(class or "Part") :: BasePart
 	part.Anchored = true
 	part.CanCollide = false
 	part.CanQuery = false
@@ -122,15 +131,35 @@ local torso = add("body", Vector3.new(6, 5.5, 14), CFrame.identity, BODY_COLOR)
 add("body", Vector3.new(4.6, 0.6, 11), CFrame.new(0, -2.9, 0.5), BELLY_COLOR)
 add("body", Vector3.new(3, 3, 7), CFrame.new(0, 2, -8.5) * CFrame.Angles(math.rad(25), 0, 0), BODY_COLOR) -- neck
 add("body", Vector3.new(1, 1, 7), CFrame.new(0, 0.5, 10.5), BODY_COLOR) -- tail
+-- Stripes over its back and down its sides, like the dino cars'.
+for _, z in { -3.5, 0.5, 4.5 } do
+	add("body", Vector3.new(6.3, 0.3, 1.4), CFrame.new(0, 2.85, z), STRIPE_COLOR)
+	for _, x in { -1, 1 } do
+		add("body", Vector3.new(0.3, 3, 1.4), CFrame.new(x * 3.1, 1.2, z), STRIPE_COLOR)
+	end
+end
 
--- Head, facing -Z: a long beak in front, the crest swept back.
-add("head", Vector3.new(4, 4, 6), CFrame.identity, BODY_COLOR)
-add("head", Vector3.new(2.2, 1.4, 13), CFrame.new(0, -0.4, -9), BEAK_COLOR)
-add("head", Vector3.new(1.8, 0.9, 11), CFrame.new(0, -1.5, -8), BEAK_COLOR)
+-- Head, facing -Z, like the dino cars' block faces: a long beak in front
+-- with a dark mouth line and cube teeth, the crest swept back, and square
+-- eyes with slit pupils under heavy brows tipped down to the front.
+add("head", Vector3.new(4.4, 4.2, 6.4), CFrame.identity, BODY_COLOR)
+add("head", Vector3.new(2.4, 1.5, 13), CFrame.new(0, -0.3, -9), BEAK_COLOR)
+add("head", Vector3.new(2, 0.25, 11), CFrame.new(0, -1.15, -8.5), MOUTH_COLOR)
+add("head", Vector3.new(2, 0.9, 11), CFrame.new(0, -1.7, -8), BEAK_COLOR)
 add("head", Vector3.new(1, 4.5, 11), CFrame.new(0, 2.6, 5.5) * CFrame.Angles(math.rad(-20), 0, 0), CREST_COLOR)
 for _, x in { -1, 1 } do
-	add("head", Vector3.new(0.6, 1.4, 1.4), CFrame.new(x * 2.05, 0.8, -1), EYE_COLOR)
-	add("head", Vector3.new(0.4, 1, 0.6), CFrame.new(x * 2.3, 0.8, -1.2), DARK_COLOR) -- pupil
+	add("head", Vector3.new(0.3, 1.3, 1.3), CFrame.new(x * 2.25, 0.8, -1.4), EYE_COLOR)
+	add("head", Vector3.new(0.32, 1, 0.35), CFrame.new(x * 2.3, 0.8, -1.4), DARK_COLOR) -- slit pupil
+	add(
+		"head",
+		Vector3.new(0.9, 0.7, 2.6),
+		CFrame.new(x * 1.95, 1.8, -1.4) * CFrame.Angles(math.rad(-15), 0, 0),
+		STRIPE_COLOR
+	) -- brow
+	add("head", Vector3.new(0.3, 0.2, 0.5), CFrame.new(x * 0.5, 0.5, -14.5), DARK_COLOR) -- nostril
+	for z = -4, -13.6, -1.6 do
+		add("head", Vector3.new(0.3, 0.3, 0.3), CFrame.new(x * 0.95, -1.25, z), TOOTH_COLOR)
+	end
 end
 
 -- Wings: each bone at its joint, the wing reaching out along its side's X.
@@ -147,13 +176,24 @@ for _, side in { "L", "R" } do
 	)
 	add("finger" .. side, Vector3.new(OUTER, 1, 1), CFrame.new(x * OUTER / 2, 0.2, -3.2), BONE_COLOR)
 	add("finger" .. side, Vector3.new(1.2, 1.2, 2), CFrame.new(x * 0.5, 0.4, -4.5), DARK_COLOR) -- thumb claw
+	-- Stripes across each wing, like the dino cars'.
+	for _, out in { 5, 11 } do
+		add("arm" .. side, Vector3.new(1.4, 0.7, 10), CFrame.new(x * out, 0, 2.8), STRIPE_COLOR)
+	end
+	add("finger" .. side, Vector3.new(1.4, 0.6, 7.5), CFrame.new(x * 7, 0, 1), STRIPE_COLOR)
+	add("finger" .. side, Vector3.new(1.4, 0.6, 4), CFrame.new(x * 16, 0, -0.5), STRIPE_COLOR)
 end
 
 -- Legs, sized each frame to reach the feet, and the feet.
-local legs: { [string]: Part } = {}
+local legs: { [string]: BasePart } = {}
 for _, side in { "L", "R" } do
 	legs[side] = add("leg" .. side, Vector3.new(0.9, 0.9, 1), CFrame.identity, BONE_COLOR)
 	add("foot" .. side, Vector3.new(2.6, 0.8, 3), CFrame.identity, DARK_COLOR)
+	-- Three talons out of the front of each foot, tipped down.
+	for _, x in { -0.85, 0, 0.85 } do
+		local talon = CFrame.new(x, -0.05, -2) * CFrame.Angles(math.rad(-15), 0, 0)
+		add("foot" .. side, Vector3.new(0.45, 0.6, 1.3), talon, TALON_COLOR, "WedgePart")
+	end
 end
 
 -- The shadow: a dark disc lying on the ground.
