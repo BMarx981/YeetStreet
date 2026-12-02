@@ -12,8 +12,9 @@
 -- TailScales down it if it has them, Talons puts talons on its feet, and a
 -- look with Face swaps the mesh's head for one built of blocks, in damage
 -- group "head". Marks adds blocks on mesh pieces, in each piece's damage
--- group, and a Plain look's mesh pieces lose their texture for its Skin. Parts come out anchored, with no
--- collisions, touches, or mass, like CarParts. Leg parts, and the claws that ride on them, carry the attributes
+-- group, riding a leg piece's swing, and a Plain look's mesh pieces lose
+-- their texture for its Skin, but for those in KeepTexture. Parts come out
+-- anchored, with no collisions, touches, or mass, like CarParts. Leg parts, and the claws that ride on them, carry the attributes
 -- DinoLeg, the leg's name, and LegHip, the point in hull space it swings about.
 -- A claw rides on the leg its ClawLeg attribute names, or else on the leg on
 -- its side.
@@ -48,6 +49,7 @@ export type Look = {
 	Face: Face?, -- a head of blocks in place of the mesh's
 	Marks: Marks?, -- blocks on mesh pieces
 	Plain: boolean?, -- mesh pieces lose their texture for Skin
+	KeepTexture: { [string]: boolean }?, -- mesh pieces that keep theirs though Plain
 }
 -- A head of blocks (DinoDress.blocks): its blocks and jaw hinge, if it
 -- chomps, from the fitted mesh head, and their colors by name.
@@ -66,8 +68,12 @@ export type Marks = {
 export type Talons = { Legs: { string }, Shape: DinoStyle.TalonShape, At: { number } }
 
 local JET_SIZE = VelociraptorCar.jetSize
-local SPINO_SKIN = Color3.fromRGB(102, 200, 186)
-local SPINO_STRIPE = Color3.fromRGB(34, 84, 150) -- the dark blue of the stripes painted on its back
+-- Dark blue with light blue stripes: the mesh's own paint the other way
+-- round, so its body and legs drop their textures for blocks (SpinoStyle).
+local SPINO_SKIN = Color3.fromRGB(34, 84, 150)
+local SPINO_STRIPE = Color3.fromRGB(102, 200, 186)
+local SPINO_BELLY = Color3.fromRGB(205, 238, 232)
+local SPINO_PAINT = { stripe = SPINO_STRIPE, belly = SPINO_BELLY, foot = Color3.fromRGB(178, 138, 98) }
 local JET_TURN = CFrame.Angles(0, math.rad(90), 0)
 -- Dino Valley's Brontosaurus's colors (Parks/Dino).
 local BRONTO = {
@@ -136,6 +142,18 @@ DinoCars.Looks = {
 		BreakOrder = { "tail", "sail", "head" },
 		Tail = { Length = 3, Width = 0.4, Root = { Width = 0.66, Height = 0.53, Lift = -0.12 } },
 		Skin = SPINO_SKIN,
+		Plain = true,
+		KeepTexture = { sail = true },
+		Marks = {
+			On = {
+				body = SpinoStyle.body,
+				frontleftleg = SpinoStyle.frontFoot,
+				frontrightleg = SpinoStyle.frontFoot,
+				backleftleg = SpinoStyle.backFoot,
+				backrightleg = SpinoStyle.backFoot,
+			},
+			Colors = SPINO_PAINT,
+		},
 		TailStripes = TRexStyle.TailStripes,
 		StripeColor = SPINO_STRIPE,
 		Face = {
@@ -144,7 +162,7 @@ DinoCars.Looks = {
 			Colors = {
 				skin = SPINO_SKIN,
 				stripe = SPINO_STRIPE,
-				belly = Color3.fromRGB(205, 238, 232),
+				belly = SPINO_BELLY,
 				mouth = Color3.fromRGB(150, 58, 58),
 				tooth = Color3.fromRGB(245, 240, 225),
 				eye = Color3.fromRGB(250, 200, 40),
@@ -248,7 +266,7 @@ local function buildLook(look: string, mesh: Model, hullCFrame: CFrame, parent: 
 	for _, piece in mesh:GetChildren() do
 		if piece:IsA("BasePart") and piece ~= replaced and piece ~= face then
 			local part = piece:Clone()
-			if info.Plain then
+			if info.Plain and not (info.KeepTexture and info.KeepTexture[piece.Name]) then
 				if part:IsA("MeshPart") then
 					part.TextureID = ""
 				end
@@ -309,7 +327,10 @@ function DinoCars.build(look: string, mesh: Model, hullCFrame: CFrame, parent: I
 			leg:SetAttribute("LegHip", hip)
 			for _, part in parts do
 				local on = part:GetAttribute("ClawLeg")
-				if part.Name == "Claw" and (on == leg.Name or on == nil and side(part) == side(leg)) then
+				local claw = part.Name == "Claw" and (on == leg.Name or on == nil and side(part) == side(leg))
+				-- Marks on a leg (DinoDress.blocks) are in its group.
+				local mark = part ~= leg and part:GetAttribute("DinoPiece") == leg.Name
+				if claw or mark then
 					part:SetAttribute("DinoLeg", leg.Name)
 					part:SetAttribute("LegHip", hip)
 				end

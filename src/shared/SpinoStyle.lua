@@ -5,6 +5,8 @@
 -- yellow slit eyes under low angry brows, and an open jaw lined with sharp
 -- teeth that chomps. Nothing sticks up out of the top. It follows the fitted
 -- mesh head, so it also fits garage previews. DinoDress.blocks builds it.
+-- Also the paint its body and legs had, as blocks, for a look whose meshes
+-- drop their textures.
 
 local Style = {}
 
@@ -13,7 +15,7 @@ export type Bounds = { x: number, y: number, z: number, sx: number, sy: number, 
 -- A block, turned `pitch` degrees about x (its front up), as DinoStyle.Block.
 export type Block = {
 	name: string,
-	color: string, -- "skin", "stripe", "belly", "mouth", "tooth", "eye" or "dark"
+	color: string, -- "skin", "stripe", "belly", "mouth", "tooth", "eye", "dark" or "foot"
 	x: number,
 	y: number,
 	z: number,
@@ -115,6 +117,103 @@ function Style.head(head: Bounds): { Block }
 		block.sx, block.sy, block.sz = block.sx * k, block.sy * k, block.sz * k
 	end
 	return built
+end
+
+-- The paint the mesh body's texture had, as blocks on the fitted mesh body
+-- once the look drops its textures (DinoCars, Plain), all as shares of its
+-- size from its middle, measured on the mesh. Its middle is a box: the top,
+-- the sides and the belly are the fitted bounds' from STRIPES' front to back.
+-- Each stripe is a band THICK deep over the top and down each side to
+-- STRIPE_LOW: { z, width }.
+local STRIPES = { { 0.025, 0.063 }, { -0.15, 0.063 } }
+local STRIPE_LOW = 0.14
+-- The thin stripes over its lower hips behind: { z, width, top, side } where
+-- the hips' top is `top` up and their sides `side` out. Down the sides to
+-- HIP_LOW.
+local HIP_STRIPES = {
+	{ 0.292, 0.016, 0.149, 0.382 },
+	{ 0.339, 0.016, 0.109, 0.358 },
+	{ 0.374, 0.016, 0.081, 0.341 },
+}
+local HIP_LOW = -0.2
+-- The pale belly under its middle and up each side to STRIPE_LOW, from
+-- BELLY_LOW: { z, length }.
+local BELLY = { -0.094, 0.476 }
+local BELLY_LOW = -0.47
+-- Paint stands off the surface this deep, as shares of the size across it.
+local THICK_Y, THICK_X = 0.03, 0.02
+-- A tan foot round the bottom FOOT of each leg, FOOT_WIDE of its width and
+-- round its column front to back, which leaves out the spike beside it:
+-- { z, depth } as shares of the leg's depth, measured on the mesh legs.
+local FOOT = 0.2
+local FOOT_WIDE = 0.96
+local FRONT_FOOT = { 0.08, 0.82 }
+local BACK_FOOT = { -0.06, 0.8 }
+
+-- A band over the top of the fitted mesh body at z, `width` long, the top at
+-- `top` and the sides at `side`, down each side to `low` (all in studs), in
+-- blocks named `name`, added to `paint`.
+local function band(
+	paint: { Block },
+	body: Bounds,
+	name: string,
+	z: number,
+	width: number,
+	top: number,
+	side: number,
+	low: number
+)
+	local ty, tx = THICK_Y * body.sy, THICK_X * body.sx
+	table.insert(paint, box(name, "stripe", body.x, top + ty / 2, z, 2 * (side + tx), ty, width))
+	for _, s in { -1, 1 } do
+		table.insert(paint, box(name, "stripe", body.x + s * (side + tx / 2), (top + low) / 2, z, tx, top - low, width))
+	end
+end
+
+-- The stripes and pale belly painted on the mesh body, on the fitted body.
+function Style.body(body: Bounds): { Block }
+	local paint: { Block } = {}
+	local top, side = body.y + body.sy / 2, body.sx / 2
+	for _, stripe in STRIPES do
+		local z, width = body.z + stripe[1] * body.sz, stripe[2] * body.sz
+		band(paint, body, "Stripe", z, width, top, side, body.y + STRIPE_LOW * body.sy)
+	end
+	for _, stripe in HIP_STRIPES do
+		local z, width = body.z + stripe[1] * body.sz, stripe[2] * body.sz
+		local hipTop, hipSide = body.y + stripe[3] * body.sy, stripe[4] * body.sx
+		band(paint, body, "HipStripe", z, width, hipTop, hipSide, body.y + HIP_LOW * body.sy)
+	end
+	local ty, tx = THICK_Y * body.sy, THICK_X * body.sx
+	local z, length = body.z + BELLY[1] * body.sz, BELLY[2] * body.sz
+	local bottom = body.y - body.sy / 2
+	table.insert(paint, box("Belly", "belly", body.x, bottom - ty / 2, z, body.sx * 0.96, ty, length))
+	local low, high = body.y + BELLY_LOW * body.sy, body.y + STRIPE_LOW * body.sy
+	for _, s in { -1, 1 } do
+		table.insert(
+			paint,
+			box("Belly", "belly", body.x + s * (side + tx / 2), (low + high) / 2, z, tx, high - low, length)
+		)
+	end
+	return paint
+end
+
+-- The tan foot painted on a mesh leg, round the bottom of the fitted leg's
+-- column, `column` ({ z, depth }).
+local function foot(leg: Bounds, column: { number }): { Block }
+	local height = FOOT * leg.sy
+	local y = leg.y - leg.sy / 2 + height / 2
+	local z, depth = leg.z + column[1] * leg.sz, column[2] * leg.sz
+	return { box("Foot", "foot", leg.x, y, z, leg.sx * FOOT_WIDE, height, depth) }
+end
+
+-- The tan foot on a fitted front leg.
+function Style.frontFoot(leg: Bounds): { Block }
+	return foot(leg, FRONT_FOOT)
+end
+
+-- The tan foot on a fitted back leg.
+function Style.backFoot(leg: Bounds): { Block }
+	return foot(leg, BACK_FOOT)
 end
 
 -- The point the jaw blocks swing about, in hull space.
