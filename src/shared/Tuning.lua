@@ -1391,6 +1391,7 @@ Tuning.Score = {
 		["T-Rex"] = 400, -- caught by the T-Rex in the air (ScoreService)
 		["Wrecking ball"] = 300, -- smacked by one of Downtown's (ScoreService)
 		Kaiju = 500, -- caught by Downtown's kaiju in the air (ScoreService)
+		Spinosaurus = 300, -- caught by Dino Valley's Spinosaurus in the air (ScoreService)
 		Zapped = 300, -- blasted by the kaiju's laser (ScoreService)
 		-- Flung over the gravitron's rim, by how fast it spun (ScoreService)
 		Gravitron = 200,
@@ -1616,6 +1617,7 @@ Tuning.Hud = {
 		["T-Rex"] = "T-Rex snack",
 		["Wrecking ball"] = "Wrecking ball",
 		Kaiju = "Kaiju snack",
+		Spinosaurus = "Spino snack",
 		Zapped = "Zapped",
 		TNT = "TNT blast",
 		["Hammer Alley"] = "Hammer Alley",
@@ -4358,6 +4360,58 @@ Tuning.Dino = {
 			TailSway = 8,
 			TailRate = 0.5,
 		},
+	},
+	-- The Spinosaurus NPC, which hunts cars the way the T-Rex does (Rex, run
+	-- through Parks.DinoRex): the numbers below mean what they do in
+	-- Tuning.Dino.Rex. It looks like its dino car, Tuning.Dino.Grazers.Scale
+	-- times bigger (DinoNpcLook), about 45 long, so it walks the trees' ground
+	-- from X, Z facing Heading, and snaps only low. Its Head is where its
+	-- drawn head is at that size, and the whole Spinosaurus is drawn following
+	-- it, so a lunge throws its body forward and a held car shakes it all.
+	Spino = {
+		X = -600,
+		Z = 700,
+		Heading = 200,
+		Seed = 23,
+		WalkSpeed = 12,
+		RunSpeed = 55, -- slower than every car
+		Accel = 40,
+		TurnRate = 70,
+		Sight = 200,
+		Lose = 320,
+		RoamRadius = 400,
+		GoalReach = 20,
+		GoalTime = 30,
+		Body = 25,
+		Neck = 12,
+		Reach = 30,
+		BiteHeight = 20,
+		Cone = 40,
+		WindUp = 0.5,
+		AirWindUp = 0.2,
+		Snap = 0.2,
+		Recover = 1.2,
+		Rest = 3,
+		Grip = 1.5,
+		EscapeJets = 0.6,
+		SlipChance = 0.3,
+		Stun = 3,
+		Chew = 2,
+		Bite = 10,
+		AirHeight = 8,
+		Gravity = Tuning.World.Gravity,
+		Head = {
+			Size = Vector3.new(7.3, 8, 11),
+			Rest = Vector3.new(0, 8.75, -12.15),
+			Back = Vector3.new(0, 10.5, -9),
+			Shoulders = Vector3.new(0, 8.75, -2),
+			Hold = Vector3.new(0, 7, -13),
+			HoldTip = -15,
+			CarDrop = 2,
+			CarIn = 2,
+		},
+		-- Only ChompRate is used: how often its jaws chomp while it chews.
+		Look = { ChompRate = 3 },
 	},
 	-- The pterodactyl (Ptero; Parks.DinoPtero runs it). It perches on a
 	-- rock spire at X, Z in the park facing Heading degrees, takes off after

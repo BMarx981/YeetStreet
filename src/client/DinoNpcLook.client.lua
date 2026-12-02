@@ -1,13 +1,20 @@
 --!strict
 -- DinoNpcLook (LocalScript) -> StarterPlayerScripts.DinoNpcLook
 -- Draws Dino Valley's dino NPCs on this client. Each model tagged DinoNpc
--- (Parks.DinoGrazers) has an invisible Root part on the ground under its
--- middle, facing its way, and a Look attribute naming a dino car. This
--- builds that car's look (DinoCars) Scale times its size, feet on the ground
--- at Root, in a folder of its own outside the model, and moves it each frame:
--- legs stepping as fast as Root moves (DinoLegs), tail swaying, jaw chomping,
+-- (Parks.DinoGrazers, and Parks.Dino for the Spinosaurus) has an invisible
+-- Root part on the ground under its middle, facing its way, and a Look
+-- attribute naming a dino car. This builds that car's look (DinoCars) Scale
+-- times its size, feet on the ground at Root, in a folder of its own outside
+-- the model, and moves it each frame, gliding after the server's moves:
+-- legs stepping as fast as it goes (DinoLegs), tail swaying, jaw chomping,
 -- the way CarVisuals runs a dino car. Its parts are anchored, with no
 -- collisions, touches or queries.
+--
+-- A hunter (Parks.DinoRex) also has a Head part, which rests at its
+-- HeadRest attribute in Root's frame: the whole dino is drawn following its
+-- Head, so it lunges, rears and shakes a held car with its whole body. While
+-- its Chewing attribute is set its jaw chomps at Tuning.Dino.Spino's
+-- ChompRate.
 -- Numbers are in Tuning.Dino.Grazers.
 
 local CollectionService = game:GetService("CollectionService")
@@ -19,8 +26,12 @@ local DinoLegs = require(ReplicatedStorage.DinoLegs)
 local Tuning = require(ReplicatedStorage.Tuning)
 
 local SCALE: number = Tuning.Dino.Grazers.Scale
+local CHOMP_RATE: number = Tuning.Dino.Spino.Look.ChompRate
 -- Past this far from the camera an NPC is left where it was last drawn.
 local DRAW_DISTANCE = 2000
+-- How quickly it glides after the server's moves, per second, as the T-Rex
+-- does (TRexLook).
+local SMOOTH = 15
 
 local looks = Instance.new("Folder")
 looks.Name = "DinoNpcLooks"
@@ -39,11 +50,13 @@ type Piece = {
 type Npc = {
 	model: Model,
 	root: BasePart,
+	head: BasePart?,
+	headRest: CFrame?, -- where Head rests in Root's frame
 	folder: Folder,
 	pieces: { Piece },
 	lift: number, -- studs from Root up to the hull's middle, so the feet touch the ground
 	moves: DinoLegs.Moves,
-	last: Vector3?,
+	shown: CFrame?, -- where Root is drawn, gliding after the server's
 }
 
 local npcs: { [Model]: Npc } = {}
@@ -89,15 +102,39 @@ local function add(model: Model)
 		table.insert(pieces, piece)
 	end
 	folder.Parent = looks
+	local head = model:FindFirstChild("Head")
+	local headRest = model:GetAttribute("HeadRest")
+	local hunter = head and head:IsA("BasePart") and typeof(headRest) == "Vector3"
 	npcs[model] = {
 		model = model,
 		root = root,
+		head = if hunter then head :: BasePart else nil,
+		headRest = if hunter then CFrame.new(headRest :: Vector3) else nil,
 		folder = folder,
 		pieces = pieces,
 		lift = -lowest,
 		moves = DinoLegs.newMoves(),
-		last = nil,
+		shown = nil,
 	}
+end
+
+-- Where its Root should be drawn this frame: at Root, or for a hunter where
+-- its Head says.
+local function target(npc: Npc): CFrame
+	local head, headRest = npc.head, npc.headRest
+	if head and headRest then
+		return head.CFrame * headRest:Inverse()
+	end
+	return npc.root.CFrame
+end
+
+-- Its jaw's turn: chomping steadily while it chews, otherwise with its steps.
+local function jawTurn(npc: Npc): CFrame
+	if npc.model:GetAttribute("Chewing") == true then
+		local phase = (2 * math.pi * CHOMP_RATE * os.clock()) % (2 * math.pi)
+		return DinoCars.jawTurn({ phase = phase, size = DinoLegs.reach(math.huge), flying = 0 })
+	end
+	return DinoCars.jawTurn(npc.moves)
 end
 
 local function remove(model: Model)
@@ -135,25 +172,26 @@ RunService.RenderStepped:Connect(function(dt: number)
 			remove(model)
 			continue
 		end
-		local at = npc.root.CFrame
+		local goal = target(npc)
+		local last = npc.shown
+		local at = if last then last:Lerp(goal, 1 - math.exp(-SMOOTH * dt)) else goal
+		npc.shown = at
 		-- Its speed along its heading, in its car's studs, so a big dino
 		-- steps no faster than its car would.
-		local last = npc.last
-		local speed = if last and dt > 0 then (at.Position - last):Dot(at.LookVector) / dt else 0
-		npc.last = at.Position
+		local speed = if last and dt > 0 then (at.Position - last.Position):Dot(at.LookVector) / dt else 0
 		DinoLegs.step(npc.moves, speed / SCALE, false, dt)
 		if (at.Position - eye).Magnitude > DRAW_DISTANCE then
 			continue
 		end
 		local body = at * CFrame.new(0, npc.lift, 0)
-		local jawTurn = DinoCars.jawTurn(npc.moves)
+		local jaw = jawTurn(npc)
 		for _, piece in npc.pieces do
 			local frame = body * piece.offset
 			local pivot = piece.at
 			if pivot then
 				local turn = if piece.swing == "tail"
 					then tailTurn
-					elseif piece.swing == "jaw" then jawTurn
+					elseif piece.swing == "jaw" then jaw
 					else CFrame.Angles(DinoLegs.angle(npc.moves, piece.leg or ""), 0, 0)
 				frame = body * pivot * turn * pivot:Inverse() * piece.offset
 			end

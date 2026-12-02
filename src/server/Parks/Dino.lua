@@ -1432,6 +1432,30 @@ local function buildGrazers(parent: Instance, area: MapLayout.Area, rect: Scatte
 	end
 end
 
+-- The Spinosaurus NPC hunts over the same ground as the T-Rex, the same way
+-- (DinoRex runs it with its own numbers). Each client draws it as its dino
+-- car (DinoNpcLook), following its Head from HeadRest.
+local function buildSpino(parent: Instance, area: MapLayout.Area, rect: Scatter.Rect, keepOut: { Scatter.Line })
+	local S = D.Spino
+	local model = Instance.new("Model")
+	model.Name = "Spinosaurus"
+	-- Persistent, so streaming never takes it from a client.
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	model:SetAttribute("Look", "Spinosaurus")
+	model:SetAttribute("HeadRest", S.Head.Rest)
+	model.Parent = parent
+	local territory = { rect = rect, keepOut = keepOut, floor = FLOOR }
+	DinoRex.start(
+		model,
+		territory,
+		area.X + S.X,
+		area.Z + S.Z,
+		math.rad(S.Heading),
+		{ tuning = S :: any, name = "Spinosaurus" }
+	)
+	CollectionService:AddTag(model, "DinoNpc")
+end
+
 -- The pterodactyl hunts over the same ground as the T-Rex (DinoPtero runs
 -- it).
 local function buildPtero(parent: Instance, rect: Scatter.Rect, keepOut: { Scatter.Line }, perch: CFrame)
@@ -1492,6 +1516,7 @@ function DinoPark.start(folder: Folder, area: MapLayout.Area)
 	buildPtero(folder, layout.trees, layout.keepOut, CFrame.new(table.unpack(layout.perch)))
 	buildRaptors(folder, layout.trees, layout.raptorKeepOut, layout.covers)
 	buildGrazers(folder, area, layout.trees, layout.keepOut)
+	buildSpino(folder, area, layout.trees, layout.keepOut)
 end
 
 -- Pieces a saved park can have rebuilt in place (ParkFreeze.patch).
@@ -1537,12 +1562,12 @@ DinoPark.patches = {
 
 -- The tuning the parts are built from: all of Tuning.Dino but the numbers
 -- only used while the game runs: the T-Rex's, the raptors', the plant
--- eaters', and the volcano's
+-- eaters', the Spinosaurus's, and the volcano's
 -- camera, smoke and eruption, drawn on each client.
 function DinoPark.fingerprint(): string
 	return Fingerprint.of(
 		D :: any,
-		{ "Rex", "Raptors", "Grazers", "Volcano.Watch", "Volcano.Smoke", "Volcano.Eruption" }
+		{ "Rex", "Raptors", "Grazers", "Spino", "Volcano.Watch", "Volcano.Smoke", "Volcano.Eruption" }
 	)
 end
 
