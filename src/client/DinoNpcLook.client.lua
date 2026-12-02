@@ -42,7 +42,8 @@ local ReplayWorld = require(script.Parent.ReplayWorld)
 local SCALE: number = Tuning.Dino.Grazers.Scale
 local CHOMP_RATE: number = Tuning.Dino.Spino.Look.ChompRate
 local STUMBLE_TIME: number = Tuning.Dino.Grazers.StumbleTime
--- Past this far from the camera an NPC is left where it was last drawn.
+-- Past this far from the camera an NPC is left where it was last drawn. It is
+-- always drawn once, so it never sits where it was built.
 local DRAW_DISTANCE = 2000
 -- How quickly it glides after the server's moves, per second, as the T-Rex
 -- does (TRexLook).
@@ -83,6 +84,7 @@ type Npc = {
 	lift: number, -- studs from Root up to the hull's middle, so the feet touch the ground
 	moves: DinoLegs.Moves,
 	shown: CFrame?, -- where Root is drawn, gliding after the server's
+	drawn: boolean, -- moved there at least once, off the origin it was built at
 	stumbledAt: number?, -- when its stumble began, while it stumbles
 	step: Sound,
 	call: Sound,
@@ -170,6 +172,7 @@ local function add(model: Model)
 		lift = -lowest,
 		moves = DinoLegs.newMoves(),
 		shown = nil,
+		drawn = false,
 		stumbledAt = nil,
 		step = sound("Step", SOUNDS.Step, pitch.Step),
 		call = sound("Call", SOUNDS.Call, pitch.Call),
@@ -306,9 +309,10 @@ RunService.RenderStepped:Connect(function(dt: number)
 		local speed = if last and dt > 0 then (at.Position - last.Position):Dot(at.LookVector) / dt else 0
 		DinoLegs.step(npc.moves, speed, false, dt)
 		steps(npc, clock)
-		if (at.Position - eye).Magnitude > DRAW_DISTANCE then
+		if npc.drawn and (at.Position - eye).Magnitude > DRAW_DISTANCE then
 			continue
 		end
+		npc.drawn = true
 		local body = at * CFrame.Angles(0, 0, rock(npc, mode, clock, watching)) * CFrame.new(0, npc.lift, 0)
 		local jaw = jawTurn(npc, clock)
 		for _, piece in npc.pieces do
