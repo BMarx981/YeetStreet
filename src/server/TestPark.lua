@@ -105,16 +105,19 @@ local function buildBoard(parent: Instance, x: number, z: number, distance: numb
 	local board = block(
 		parent,
 		`Board{distance}`,
-		Vector3.new(14, 8, 1),
-		CFrame.new(x, 4, z),
+		Vector3.new(P.BoardWidth, P.BoardHeight, 1),
+		CFrame.new(x, P.BoardHeight / 2, z),
 		Color3.fromRGB(245, 245, 240),
 		Enum.Material.SmoothPlastic
 	)
 	CollectionService:AddTag(board, "Knockable")
-	-- The +Z face is the one a car flying toward -Z sees.
+	-- The +Z face is the one a car flying toward -Z sees. Scaled text tops out
+	-- at 100 pixels, so the canvas is kept 80 pixels tall to let the number
+	-- fill the board however big it is.
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = Enum.NormalId.Back
-	gui.PixelsPerStud = 20
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 80 / P.BoardHeight
 	gui.Parent = board
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)

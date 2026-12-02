@@ -1961,6 +1961,8 @@ Tuning.TestPark = {
 	BoardSpacing = 100,
 	BoardCount = 50,
 	BoardX = 70,
+	BoardWidth = 40,
+	BoardHeight = 20,
 }
 
 -- The map seen from above (MapLayout). The hub is the saved test park's back
