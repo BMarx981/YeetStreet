@@ -4243,6 +4243,33 @@ Tuning.Dino = {
 			{ Yaw = 290, Down = 11 },
 		},
 	},
+	-- The plant eater NPCs (Grazer, run by Parks.DinoGrazers on the server):
+	-- each Herd entry is a dino car Look, drawn Scale times its car's size
+	-- (DinoNpcLook), starting at X, Z facing Heading, picking spots to walk
+	-- to from its Seed. They roam wherever the palm trees may stand and run
+	-- from cars; Grazer says what each number does. RunSpeed is well under
+	-- every car's top speed, so a car can always catch one. Body is how far
+	-- its middle stays from the trees' edges and keep-outs.
+	Grazers = {
+		Scale = 3,
+		Herd = {
+			{ Look = "Brachiosaurus", X = -400, Z = 200, Heading = 120, Seed = 21 },
+			{ Look = "Triceratops", X = 300, Z = -500, Heading = -60, Seed = 22 },
+		},
+		WalkSpeed = 10,
+		RunSpeed = 45,
+		Accel = 40,
+		TurnRate = 90,
+		Sight = 120,
+		Calm = 260,
+		RoamRadius = 400,
+		GoalReach = 20,
+		GoalTime = 30,
+		Body = 25,
+		AirHeight = 8,
+		StumbleTime = 1.5,
+		FleeAhead = 150,
+	},
 	-- The T-Rex (Rex, run by Parks.DinoRex on the server): roams wherever
 	-- the palm trees may stand, starting at X, Z facing Heading, picking
 	-- spots to walk to from Seed, and hunts cars. Rex says what each number

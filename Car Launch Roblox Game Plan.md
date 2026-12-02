@@ -567,8 +567,8 @@ Claude's calls:
 
 Steps, one diff each:
 
-1. Plant eater brain: a pure Grazer module that roams, runs from the nearest car on the ground within sight, and stumbles when hit, reusing the T-Rex's walking and steering. Tests.
-2. Brachiosaurus and Triceratops in the valley: the server runs them and moves one invisible part each; every client draws the dino car look 3 times bigger on it, legs walking and tail swaying.
+1. Plant eater brain: a pure Grazer module that roams, runs from the nearest car on the ground within sight, and stumbles when hit, reusing the T-Rex's walking and steering. Tests. Done Dec 1 (Grazer, 9 tests).
+2. Brachiosaurus and Triceratops in the valley: the server runs them and moves one invisible part each; every client draws the dino car look 3 times bigger on it, legs walking and tail swaying. Written Dec 1 (DinoGrazers, DinoNpcLook, Tuning.Dino.Grazers). Checked in Play by script: both walk at 10, the Brachiosaurus ran from a car parked 60 away, up to 45, and both stand on the grass in screenshots. Not seen by Brian.
 3. Spinosaurus: runs on the T-Rex brain with its own numbers, catching and chewing cars like the T-Rex; every client draws the Spinosaurus car look 3 times bigger, jaw chomping.
 4. Hits: crashing into any of the three pays like a palm tree on a run; the plant eaters stumble, and the Spinosaurus goes after the car that hit it.
 5. Pterodactyl restyle: drawn in blocks in the dino car style.

@@ -57,6 +57,7 @@ local CurvedWall = require(ServerScriptService.Pieces.CurvedWall)
 local LaunchPad = require(ServerScriptService.Pieces.LaunchPad)
 local Triangle = require(ServerScriptService.Pieces.Triangle)
 local Tube = require(ServerScriptService.Pieces.Tube)
+local DinoGrazers = require(script.Parent.DinoGrazers)
 local DinoPtero = require(script.Parent.DinoPtero)
 local DinoRaptors = require(script.Parent.DinoRaptors)
 local DinoRex = require(script.Parent.DinoRex)
@@ -1406,6 +1407,31 @@ local function buildRaptors(parent: Instance, rect: Scatter.Rect, keepOut: { Sca
 	DinoRaptors.start(model, { rect = rect, keepOut = keepOut }, covers, starts, ground, FLOOR)
 end
 
+-- The plant eater NPCs roam the same ground as the T-Rex (DinoGrazers runs
+-- each).
+local function buildGrazers(parent: Instance, area: MapLayout.Area, rect: Scatter.Rect, keepOut: { Scatter.Line })
+	local folder = Instance.new("Folder")
+	folder.Name = "Grazers"
+	folder.Parent = parent
+	local territory = { rect = rect, keepOut = keepOut, floor = FLOOR }
+	for _, entry in D.Grazers.Herd do
+		local model = Instance.new("Model")
+		model.Name = entry.Look
+		-- Persistent, so streaming never takes it from a client.
+		model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+		model.Parent = folder
+		DinoGrazers.start(
+			model,
+			territory,
+			entry.Look,
+			area.X + entry.X,
+			area.Z + entry.Z,
+			math.rad(entry.Heading),
+			entry.Seed
+		)
+	end
+end
+
 -- The pterodactyl hunts over the same ground as the T-Rex (DinoPtero runs
 -- it).
 local function buildPtero(parent: Instance, rect: Scatter.Rect, keepOut: { Scatter.Line }, perch: CFrame)
@@ -1465,6 +1491,7 @@ function DinoPark.start(folder: Folder, area: MapLayout.Area)
 	buildRex(folder, area, layout.trees, layout.keepOut)
 	buildPtero(folder, layout.trees, layout.keepOut, CFrame.new(table.unpack(layout.perch)))
 	buildRaptors(folder, layout.trees, layout.raptorKeepOut, layout.covers)
+	buildGrazers(folder, area, layout.trees, layout.keepOut)
 end
 
 -- Pieces a saved park can have rebuilt in place (ParkFreeze.patch).
@@ -1509,10 +1536,14 @@ DinoPark.patches = {
 }
 
 -- The tuning the parts are built from: all of Tuning.Dino but the numbers
--- only used while the game runs: the T-Rex's, the raptors', and the volcano's
+-- only used while the game runs: the T-Rex's, the raptors', the plant
+-- eaters', and the volcano's
 -- camera, smoke and eruption, drawn on each client.
 function DinoPark.fingerprint(): string
-	return Fingerprint.of(D :: any, { "Rex", "Raptors", "Volcano.Watch", "Volcano.Smoke", "Volcano.Eruption" })
+	return Fingerprint.of(
+		D :: any,
+		{ "Rex", "Raptors", "Grazers", "Volcano.Watch", "Volcano.Smoke", "Volcano.Eruption" }
+	)
 end
 
 return DinoPark

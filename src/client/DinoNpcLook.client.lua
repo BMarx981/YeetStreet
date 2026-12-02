@@ -1,0 +1,167 @@
+--!strict
+-- DinoNpcLook (LocalScript) -> StarterPlayerScripts.DinoNpcLook
+-- Draws Dino Valley's dino NPCs on this client. Each model tagged DinoNpc
+-- (Parks.DinoGrazers) has an invisible Root part on the ground under its
+-- middle, facing its way, and a Look attribute naming a dino car. This
+-- builds that car's look (DinoCars) Scale times its size, feet on the ground
+-- at Root, in a folder of its own outside the model, and moves it each frame:
+-- legs stepping as fast as Root moves (DinoLegs), tail swaying, jaw chomping,
+-- the way CarVisuals runs a dino car. Its parts are anchored, with no
+-- collisions, touches or queries.
+-- Numbers are in Tuning.Dino.Grazers.
+
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local DinoCars = require(ReplicatedStorage.DinoCars)
+local DinoLegs = require(ReplicatedStorage.DinoLegs)
+local Tuning = require(ReplicatedStorage.Tuning)
+
+local SCALE: number = Tuning.Dino.Grazers.Scale
+-- Past this far from the camera an NPC is left where it was last drawn.
+local DRAW_DISTANCE = 2000
+
+local looks = Instance.new("Folder")
+looks.Name = "DinoNpcLooks"
+looks.Parent = workspace
+
+-- How a part moves with the NPC: fixed to the body, or turning with the
+-- tail, the jaw, or a leg about the point `at` (Scale times hull space).
+type Piece = {
+	part: BasePart,
+	offset: CFrame, -- from the middle of its car's hull, scaled, at rest
+	swing: "body" | "tail" | "jaw" | "leg",
+	at: CFrame?,
+	leg: string?,
+}
+
+type Npc = {
+	model: Model,
+	root: BasePart,
+	folder: Folder,
+	pieces: { Piece },
+	lift: number, -- studs from Root up to the hull's middle, so the feet touch the ground
+	moves: DinoLegs.Moves,
+	last: Vector3?,
+}
+
+local npcs: { [Model]: Npc } = {}
+
+local function scaled(at: Vector3): CFrame
+	return CFrame.new(at * SCALE)
+end
+
+local function add(model: Model)
+	if npcs[model] then
+		return
+	end
+	local look = model:GetAttribute("Look")
+	local mesh = DinoCars.mesh(if typeof(look) == "string" then look else nil)
+	local root = model:WaitForChild("Root", 10)
+	if not mesh or not root or not root:IsA("BasePart") or typeof(look) ~= "string" then
+		warn(`DinoNpcLook: can't draw {model.Name}`)
+		return
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = model.Name
+	local pieces: { Piece } = {}
+	local lowest = math.huge
+	for _, part in DinoCars.build(look, mesh, CFrame.identity, folder) do
+		local cf = part.CFrame
+		part.Size *= SCALE
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanTouch = false
+		part.CanQuery = false
+		local offset = CFrame.new(cf.Position * SCALE) * cf.Rotation
+		lowest = math.min(lowest, offset.Position.Y - part.Size.Y / 2)
+		local tail, hinge = part:GetAttribute("TailRoot"), part:GetAttribute("JawHinge")
+		local leg, hip = part:GetAttribute("DinoLeg"), part:GetAttribute("LegHip")
+		local piece: Piece = { part = part, offset = offset, swing = "body" }
+		if typeof(tail) == "Vector3" then
+			piece.swing, piece.at = "tail", scaled(tail)
+		elseif typeof(hinge) == "Vector3" then
+			piece.swing, piece.at = "jaw", scaled(hinge)
+		elseif typeof(leg) == "string" and typeof(hip) == "Vector3" then
+			piece.swing, piece.at, piece.leg = "leg", scaled(hip), leg
+		end
+		table.insert(pieces, piece)
+	end
+	folder.Parent = looks
+	npcs[model] = {
+		model = model,
+		root = root,
+		folder = folder,
+		pieces = pieces,
+		lift = -lowest,
+		moves = DinoLegs.newMoves(),
+		last = nil,
+	}
+end
+
+local function remove(model: Model)
+	local npc = npcs[model]
+	if npc then
+		npc.folder:Destroy()
+		npcs[model] = nil
+	end
+end
+
+for _, model in CollectionService:GetTagged("DinoNpc") do
+	if model:IsA("Model") then
+		task.spawn(add, model)
+	end
+end
+CollectionService:GetInstanceAddedSignal("DinoNpc"):Connect(function(model: Instance)
+	if model:IsA("Model") then
+		add(model)
+	end
+end)
+CollectionService:GetInstanceRemovedSignal("DinoNpc"):Connect(function(model: Instance)
+	if model:IsA("Model") then
+		remove(model)
+	end
+end)
+
+RunService.RenderStepped:Connect(function(dt: number)
+	local camera = workspace.CurrentCamera
+	local eye = if camera then camera.CFrame.Position else Vector3.zero
+	local parts: { BasePart } = {}
+	local frames: { CFrame } = {}
+	local tailTurn = DinoCars.tailTurn(os.clock())
+	for model, npc in npcs do
+		if model.Parent == nil then
+			remove(model)
+			continue
+		end
+		local at = npc.root.CFrame
+		-- Its speed along its heading, in its car's studs, so a big dino
+		-- steps no faster than its car would.
+		local last = npc.last
+		local speed = if last and dt > 0 then (at.Position - last):Dot(at.LookVector) / dt else 0
+		npc.last = at.Position
+		DinoLegs.step(npc.moves, speed / SCALE, false, dt)
+		if (at.Position - eye).Magnitude > DRAW_DISTANCE then
+			continue
+		end
+		local body = at * CFrame.new(0, npc.lift, 0)
+		local jawTurn = DinoCars.jawTurn(npc.moves)
+		for _, piece in npc.pieces do
+			local frame = body * piece.offset
+			local pivot = piece.at
+			if pivot then
+				local turn = if piece.swing == "tail"
+					then tailTurn
+					elseif piece.swing == "jaw" then jawTurn
+					else CFrame.Angles(DinoLegs.angle(npc.moves, piece.leg or ""), 0, 0)
+				frame = body * pivot * turn * pivot:Inverse() * piece.offset
+			end
+			table.insert(parts, piece.part)
+			table.insert(frames, frame)
+		end
+	end
+	if #parts > 0 then
+		workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+end)
