@@ -13,8 +13,9 @@
 --   EquipCar(id)      an owned car
 --   BuyBody(id, seed)   a body for an owned car, without putting it on
 --   WearBody(id, seed)  an owned body, and gets in that car
---   Rebirth()         resets the cash ladder (Rebirth) if the player owns the
---                     car it needs; reason "NeedsCar" if not
+--   RequestRebirth()  resets the cash ladder (Rebirth) if the player owns the
+--                     car it needs; reason "NeedsCar" if not. Not named
+--                     Rebirth, since FindFirstChild would find the module
 --   WearLimited(id)   takes an owned limited with a Look off, or puts it on
 -- An upgrade or equip changes the car's stats, so the car is rebuilt where it
 -- stands through ServerStorage.MovePlayerCar (ScoreService), not sent back to
@@ -336,7 +337,7 @@ end
 -- The new economy state and the added rebirth are set together, with nothing
 -- between them that yields, so a save never holds one without the other.
 -- Every client hears of it on ReplicatedStorage.Reborn (announce).
-remote("Rebirth", function(player: Player): (boolean, string?)
+remote("RequestRebirth", function(player: Player): (boolean, string?)
 	local data = PlayerData.get(player)
 	if not data then
 		return false, "NotLoaded"

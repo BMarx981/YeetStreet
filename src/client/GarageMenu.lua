@@ -1009,7 +1009,7 @@ local function build()
 		}
 		confirm.ask(summary, function()
 			local pay = Rebirth.payMultiplier(rebirths + 1, Tuning.Rebirth)
-			ask("Rebirth", "", `Reborn! Run pay is now x{pay}.`, rebirthRow)
+			ask("RequestRebirth", "", `Reborn! Run pay is now x{pay}.`, rebirthRow)
 		end)
 	end)
 

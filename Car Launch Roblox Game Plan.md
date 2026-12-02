@@ -344,6 +344,8 @@ Steps, one diff each:
 7. A nameplate over the car with the player's name and rebirth count.
 8. The rebirth leaderboard, as part of the M5 leaderboards (see Leaderboard picks).
 
+Full cycle test (Dec 2): a new player went through rebirths 1 to 5 in Studio on a :fresh save, and Brian's saves were put back after. The first rebirth used the garage's REBIRTH button and confirm screen, the rest the same remote. Each rebirth refused the wrong car (NeedsCar), each rebirth car stayed Locked until its rebirth, the reset and keep lists matched the confirm screen, scripted drops paid 2x to 6x times the clean streak, the trail showed in the air in each rebirth color (back to the first color at rebirth 4), the run card showed "Rebirth pay x5", the save survived two rejoins, and the rebirth board caught up within a minute. tests/RebirthCycle.spec.lua walks the same cycle on the pure modules. Found and fixed: the rebirth remote was named "Rebirth", the same as the Rebirth module in ReplicatedStorage, so the garage button found the module and said "The garage isn't ready yet." It is now RequestRebirth. Not checked: the nameplate (needs a second player) and the rebirth sound.
+
 ## Leaderboards and replays
 
 Big jumps should be seen by the whole server, then remembered.
@@ -667,7 +669,7 @@ Nothing past M0 starts until flight feels fun with one car and one ramp.
 | M3 World | Hub, 5 to 8 launchers, parked cars to grab | A new player finds a launcher within 30 seconds | Done Oct 28. Parked cars dropped; a Teleport menu instead |
 | M4 Obby | Obby world 1 with checkpoints | 20 stages clearable with mid tier jets | Done Dec 1. Signed off by Brian |
 | M5 Social | Leaderboards, replays, launcher record signs | Other players can watch your best run | Done Dec 1. Signed off by Brian with replays of your own runs, global leaderboards, and launcher record signs. Watching other players' runs and callout banners were dropped |
-| M6 Rebirth | Rebirth flow, rebirth cars, obby world 2 | A full rebirth cycle works end to end | Built: rebirth, pay multiplier, rebirth cars, trails, nameplate, and rebirth board. Left: a full cycle tested end to end. Obby world 2 waits until later |
+| M6 Rebirth | Rebirth flow, rebirth cars, obby world 2 | A full rebirth cycle works end to end | Built: rebirth, pay multiplier, rebirth cars, trails, nameplate, and rebirth board. Full cycle tested by script Dec 2 (rebirths 1 to 5, one button fix), waiting on Brian's sign-off. Obby world 2 waits until later |
 | M7 Launch | Polish, icon, thumbnails, mobile testing | Public release | Not started. Blockers listed in the Nov 1 release audit |
 
 ### Built outside the milestones
