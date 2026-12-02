@@ -540,6 +540,40 @@ After-steps fixes (Nov 25, Brian's first look):
 - Closer ride camera (Nov 25, branch ghost-flail): Brian asked for the view 50% closer. TornadoCamera now comes Zoom (0.5) of the way back toward the car from its outside spot. Measured in Play: 28 studs from the car on average, was 56.
 - Players on foot (Nov 26, Brian's picks: no pay, land on foot): a tornado catches a player out of their car too, holding their root part, with the same ride attributes on their character, so every client whirls them round and flails their arms. They are thrown out upright and land on foot, never hurt, with no run. No tornado catches them again for WalkerRest (15 s), since on foot they can't outrun one (found in Play: the same tornado caught a walker twice). The player's own camera follows their ride through TornadoCamera and goes back to the normal camera after. The T-Rex now leaves alone a player whose root is anchored. Checked in Play: caught 3.1 s after touchdown, thrown at 575, landed 3.7 s later, health 100 throughout, states only Freefall, Landed and Running; held in a tornado after the throw, caught again at 15.0 s. Open: this Studio session has no PlayerModule in PlayerScripts, so the normal camera does not follow a player on foot at all; check whether a live server has it.
 
+## Dino NPCs
+
+From the Dec 1 ideas list: the dino cars come alive as NPCs in Dino Valley.
+
+### Dino NPC picks (Dec 1, 2026)
+
+Brian's picks:
+
+- **Which:** the dino cars the valley doesn't already have: Spinosaurus, Brachiosaurus and Triceratops. The park T-Rex and the three raptor packs stay as they are.
+- **Where:** Dino Valley only.
+- **Size:** about 3 times a car, so a meat eater can hold a car in its jaws. The park T-Rex stays the biggest.
+- **Meat eater** (Spinosaurus): eats cars like the park T-Rex, and attacks a car that hits it.
+- **Plant eaters** (Brachiosaurus, Triceratops): run away from cars that come close, and stumble when hit.
+- **Points:** crashing into any of them pays like a palm tree.
+- **Pterodactyl:** restyle the existing one in the dino car look. No new flying NPC.
+
+Claude's calls:
+
+- One of each. They look exactly like their dino cars, scaled up, with the same walking legs and swaying tail.
+- The server owns where each one is and every catch, like the T-Rex: it moves one invisible part per dino, and every client draws the dino on it.
+- The plant eaters' brain reuses the T-Rex's walking and steering, so they stay in the valley and out of the Bronto, the volcano and the spire.
+- A crash pays like a palm tree: only in the air on a run, through the same score path. Nobody gets hurt (pillar 3), and being eaten works exactly like the T-Rex: jets can break free, otherwise the car is chewed and respawns.
+- There's no pterodactyl car yet, so its new look is built of blocks in the T-Rex car's style. The spire egg's pterodactyl car can reuse it later.
+- Numbers live in Tuning.Dino.
+
+Steps, one diff each:
+
+1. Plant eater brain: a pure Grazer module that roams, runs from the nearest car on the ground within sight, and stumbles when hit, reusing the T-Rex's walking and steering. Tests.
+2. Brachiosaurus and Triceratops in the valley: the server runs them and moves one invisible part each; every client draws the dino car look 3 times bigger on it, legs walking and tail swaying.
+3. Spinosaurus: runs on the T-Rex brain with its own numbers, catching and chewing cars like the T-Rex; every client draws the Spinosaurus car look 3 times bigger, jaw chomping.
+4. Hits: crashing into any of the three pays like a palm tree on a run; the plant eaters stumble, and the Spinosaurus goes after the car that hit it.
+5. Pterodactyl restyle: drawn in blocks in the dino car style.
+6. Sounds and replays: footsteps and roars, and the NPCs shown in replays like the park T-Rex.
+
 ## Store page art
 
 The icon and thumbnails are the first thing a player sees on Roblox, and they looked blurry.
@@ -653,7 +687,7 @@ Ideas Brian and his son came up with. Nothing here is picked or built yet.
 
 From Dec 1, 2026:
 
-- [ ] Dino NPCs: turn every dino car into a dino that roams as an NPC.
+- [ ] Dino NPCs: turn every dino car into a dino that roams as an NPC. Picked Dec 1, see Dino NPCs.
 - [ ] Admin teleport to Dino Valley: admins get a way to send players to Dino Valley, next to the existing list (Garage, Replay, and so on). Still to settle: is this a Teleport menu entry, an admin command, or moving Dino Valley to its own place?
 - [ ] Egg on the spire: an egg sits at the top of the Pterodactyl spire. When a player gets past a set point on the climb, the pterodactyl is alerted, flies over, and carries the player up. The egg hatches into a pterodactyl car for that player. Flying cars (planes, HeliCar, Squad) can't pick up the egg.
 - [x] Dino car tails: fix the tails so their front edges fit the back of the body. Done Dec 1: the Brachiosaurus, Spinosaurus, Triceratops and T-Rex tails start as a box the size of the body there (Tail.Root), then narrow to the old diamond and point. The Velociraptor keeps its mesh tail.

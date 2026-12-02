@@ -469,6 +469,12 @@ local function roam(s: State, territory: Territory, rng: Rng, dt: number, tuning
 	walk(s, s.goalX, s.goalZ, tuning.WalkSpeed, territory, dt, tuning)
 end
 
+-- Its territory check, walking and roaming, shared with the plant eaters
+-- (Grazer), whose state and tuning have the fields these use.
+Rex.inside = inside
+Rex.walk = walk
+Rex.roam = roam
+
 -- One step of `dt` seconds. Returns the id of the car its jaws caught this
 -- step, if any.
 function Rex.step(s: State, cars: { Car }, territory: Territory, rng: Rng, dt: number, tuning: Tuning): any?
