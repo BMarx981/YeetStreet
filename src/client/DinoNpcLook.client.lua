@@ -28,6 +28,7 @@ local DinoCars = require(ReplicatedStorage.DinoCars)
 local DinoLegs = require(ReplicatedStorage.DinoLegs)
 local Tuning = require(ReplicatedStorage.Tuning)
 
+-- Unless its Scale attribute says otherwise.
 local SCALE: number = Tuning.Dino.Grazers.Scale
 local CHOMP_RATE: number = Tuning.Dino.Spino.Look.ChompRate
 local STUMBLE_TIME: number = Tuning.Dino.Grazers.StumbleTime
@@ -69,8 +70,8 @@ type Npc = {
 
 local npcs: { [Model]: Npc } = {}
 
-local function scaled(at: Vector3): CFrame
-	return CFrame.new(at * SCALE)
+local function scaled(at: Vector3, scale: number): CFrame
+	return CFrame.new(at * scale)
 end
 
 local function add(model: Model)
@@ -84,28 +85,30 @@ local function add(model: Model)
 		warn(`DinoNpcLook: can't draw {model.Name}`)
 		return
 	end
+	local own = model:GetAttribute("Scale")
+	local scale = if typeof(own) == "number" then own else SCALE
 	local folder = Instance.new("Folder")
 	folder.Name = model.Name
 	local pieces: { Piece } = {}
 	local lowest = math.huge
 	for _, part in DinoCars.build(look, mesh, CFrame.identity, folder) do
 		local cf = part.CFrame
-		part.Size *= SCALE
+		part.Size *= scale
 		part.Anchored = true
 		part.CanCollide = false
 		part.CanTouch = false
 		part.CanQuery = false
-		local offset = CFrame.new(cf.Position * SCALE) * cf.Rotation
+		local offset = CFrame.new(cf.Position * scale) * cf.Rotation
 		lowest = math.min(lowest, offset.Position.Y - part.Size.Y / 2)
 		local tail, hinge = part:GetAttribute("TailRoot"), part:GetAttribute("JawHinge")
 		local leg, hip = part:GetAttribute("DinoLeg"), part:GetAttribute("LegHip")
 		local piece: Piece = { part = part, offset = offset, swing = "body" }
 		if typeof(tail) == "Vector3" then
-			piece.swing, piece.at = "tail", scaled(tail)
+			piece.swing, piece.at = "tail", scaled(tail, scale)
 		elseif typeof(hinge) == "Vector3" then
-			piece.swing, piece.at = "jaw", scaled(hinge)
+			piece.swing, piece.at = "jaw", scaled(hinge, scale)
 		elseif typeof(leg) == "string" and typeof(hip) == "Vector3" then
-			piece.swing, piece.at, piece.leg = "leg", scaled(hip), leg
+			piece.swing, piece.at, piece.leg = "leg", scaled(hip, scale), leg
 		end
 		table.insert(pieces, piece)
 	end

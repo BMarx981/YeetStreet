@@ -550,7 +550,7 @@ Brian's picks:
 
 - **Which:** the dino cars the valley doesn't already have: Spinosaurus, Brachiosaurus and Triceratops. The park T-Rex and the three raptor packs stay as they are.
 - **Where:** Dino Valley only.
-- **Size:** about 3 times a car, so a meat eater can hold a car in its jaws. The park T-Rex stays the biggest. Changed Dec 1: 3 times bigger again, 9 times a car (the Brachiosaurus about 90 long and 75 tall).
+- **Size:** about 3 times a car, so a meat eater can hold a car in its jaws. The park T-Rex stays the biggest. Changed Dec 1: 3 times bigger again, 9 times a car; then the Brachiosaurus alone 3 times bigger than that, 27 times a car (about 270 long and 225 tall, taller than the palms and the park T-Rex).
 - **Meat eater** (Spinosaurus): eats cars like the park T-Rex, and attacks a car that hits it.
 - **Plant eaters** (Brachiosaurus, Triceratops): run away from cars that come close, and stumble when hit.
 - **Points:** crashing into any of them pays like a palm tree.

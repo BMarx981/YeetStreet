@@ -4248,8 +4248,10 @@ Tuning.Dino = {
 	},
 	-- The plant eater NPCs (Grazer, run by Parks.DinoGrazers on the server):
 	-- each Herd entry is a dino car Look, drawn Scale times its car's size
-	-- (DinoNpcLook), starting at X, Z facing Heading, picking spots to walk
-	-- to from its Seed. They roam wherever the palm trees may stand and run
+	-- (DinoNpcLook; an entry's own Scale, if it has one), starting at X, Z
+	-- facing Heading, picking spots to walk to from its Seed. An entry's
+	-- Brain numbers take the place of the shared ones below, for a dino of
+	-- another size. They roam wherever the palm trees may stand and run
 	-- from cars; Grazer says what each number does. RunSpeed is well under
 	-- every car's top speed, so a car can always catch one. Body is how far
 	-- its middle stays from the trees' edges and keep-outs. A car crashes into
@@ -4265,7 +4267,16 @@ Tuning.Dino = {
 				Z = 200,
 				Heading = 120,
 				Seed = 21,
-				Hit = { Front = 51, Back = 36, Radius = 30, Height = 75 },
+				Scale = 27, -- about 270 long and 225 tall
+				Hit = { Front = 153, Back = 108, Radius = 90, Height = 225 },
+				Brain = {
+					Body = 150,
+					GoalReach = 120,
+					RoamRadius = 1000,
+					Sight = 360,
+					Calm = 780,
+					FleeAhead = 450,
+				},
 			},
 			{
 				Look = "Triceratops",

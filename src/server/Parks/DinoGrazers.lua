@@ -11,7 +11,7 @@
 --
 -- A car that crashes into it (DinoHits) makes it stumble, then run from that
 -- car, and pays like a palm tree if the car was on a run in the air.
--- Numbers are in Tuning.Dino.Grazers.
+-- Numbers are in Tuning.Dino.Grazers, handed over by Parks.Dino.
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -20,16 +20,13 @@ local RunService = game:GetService("RunService")
 local Grazer = require(ReplicatedStorage.Grazer)
 local Rex = require(ReplicatedStorage.Rex)
 local Rng = require(ReplicatedStorage.Rng)
-local Tuning = require(ReplicatedStorage.Tuning)
 local DinoHits = require(script.Parent.DinoHits)
-
-local G: Grazer.Tuning = Tuning.Dino.Grazers :: any
 
 local DinoGrazers = {}
 
 -- Starts the NPC that looks like the dino car `look` in `model`, at x, z
 -- facing `heading`, picking where to roam from `seed`, with the body `hit`
--- that cars crash into.
+-- that cars crash into and the brain numbers `tuning`.
 function DinoGrazers.start(
 	model: Model,
 	territory: Rex.Territory,
@@ -38,7 +35,8 @@ function DinoGrazers.start(
 	z: number,
 	heading: number,
 	seed: number,
-	hit: DinoHits.Hit
+	hit: DinoHits.Hit,
+	tuning: Grazer.Tuning
 )
 	local root = Instance.new("Part")
 	root.Name = "Root"
@@ -78,7 +76,7 @@ function DinoGrazers.start(
 				table.insert(cars, { id = car, x = p.X, y = p.Y, z = p.Z, vx = v.X, vy = v.Y, vz = v.Z })
 			end
 		end
-		Grazer.step(s, cars, territory, rng, dt, G)
+		Grazer.step(s, cars, territory, rng, dt, tuning)
 		for _, car in crashes(s.x, s.z, s.heading, dt) do
 			Grazer.hit(s, car)
 		end

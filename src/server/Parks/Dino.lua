@@ -1419,7 +1419,12 @@ local function buildGrazers(parent: Instance, area: MapLayout.Area, rect: Scatte
 		model.Name = entry.Look
 		-- Persistent, so streaming never takes it from a client.
 		model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+		model:SetAttribute("Scale", entry.Scale or D.Grazers.Scale)
 		model.Parent = folder
+		local brain = table.clone(D.Grazers) :: any
+		for name, value in (entry :: any).Brain or {} do
+			brain[name] = value
+		end
 		DinoGrazers.start(
 			model,
 			territory,
@@ -1428,7 +1433,8 @@ local function buildGrazers(parent: Instance, area: MapLayout.Area, rect: Scatte
 			area.Z + entry.Z,
 			math.rad(entry.Heading),
 			entry.Seed,
-			entry.Hit
+			entry.Hit,
+			brain
 		)
 	end
 end
