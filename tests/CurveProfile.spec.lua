@@ -56,6 +56,19 @@ Check.test("extent of a quarter pipe and a lean-back wall", function()
 	Check.near(height, 60 * (1 - math.cos(math.rad(45))))
 end)
 
+Check.test("the tip is where the top plank ends", function()
+	for _, endAngle in { 45, 90, 120 } do
+		local planks = CurveProfile.planks(60, endAngle, 13)
+		local endOut, endUp = topOf(planks[#planks])
+		local out, up = CurveProfile.tip(60, endAngle)
+		Check.near(out, endOut, `out at {endAngle}`, 1e-9)
+		Check.near(up, endUp, `up at {endAngle}`, 1e-9)
+	end
+	local out, up = CurveProfile.tip(60, 120)
+	Check.near(out, 60 * math.sin(math.rad(120)), "a lean-back tip is short of the deepest point")
+	Check.near(up, 90, "and as high as the curve")
+end)
+
 Check.test("fully curled, the curl is the curve's plank corners", function()
 	local planks = CurveProfile.planks(15, 90, 12)
 	local points = CurveProfile.curl(15, 90, 12, 1)

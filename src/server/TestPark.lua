@@ -16,6 +16,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local CurveProfile = require(ReplicatedStorage.CurveProfile)
+local Scrapyard = require(ReplicatedStorage.Scrapyard)
 local Tuning = require(ReplicatedStorage.Tuning)
 local CurvedWall = require(ServerScriptService.Pieces.CurvedWall)
 
@@ -152,20 +153,21 @@ local function buildGround(parent: Instance)
 	end
 end
 
--- Curved walls all around the ground, so a car heading off the edge rides up
--- the wall and drops back inside. Straight walls along each side, joined by
--- curved corners.
-local function buildEdgeWall(parent: Instance)
-	local wall = Instance.new("Folder")
-	wall.Name = "EdgeWall"
-	wall.Parent = parent
+local EDGE_OPTIONS: CurvedWall.Options = {
+	radius = P.WallRadius,
+	endAngle = P.WallEndAngle,
+	steps = P.WallSteps,
+	thickness = P.WallThickness,
+}
 
-	local options: CurvedWall.Options = {
-		radius = P.WallRadius,
-		endAngle = P.WallEndAngle,
-		steps = P.WallSteps,
-		thickness = P.WallThickness,
-	}
+-- Lays out the edge wall: calls `straight` for each side, the east side in
+-- `eastPieces` from its front to its back, and `corner` for each corner,
+-- turning left from one side's facing to the next.
+local function edgeLayout(
+	straight: (base: CFrame, length: number) -> (),
+	corner: (pivot: CFrame) -> (),
+	eastPieces: (front: number, back: number) -> { Scrapyard.Span }
+)
 	-- Each straight's base line sits `depth` in from the ground's edge, and
 	-- each corner pivots a further WallCornerRadius in, so they meet.
 	local depth = CurveProfile.extent(P.WallRadius, P.WallEndAngle)
@@ -174,22 +176,75 @@ local function buildEdgeWall(parent: Instance)
 	local front = P.GroundFrontZ + inset
 	local back = P.GroundBackZ - inset
 
-	local function straight(at: Vector3, out: Vector3, length: number)
-		CurvedWall.straight(wall, CFrame.lookAt(at, at + out), length, options)
+	local function side(at: Vector3, out: Vector3, length: number)
+		straight(CFrame.lookAt(at, at + out), length)
 	end
-	straight(Vector3.new(0, 0, P.GroundFrontZ + depth), -Vector3.zAxis, 2 * x)
-	straight(Vector3.new(0, 0, P.GroundBackZ - depth), Vector3.zAxis, 2 * x)
-	straight(Vector3.new(-P.GroundHalfWidth + depth, 0, (front + back) / 2), -Vector3.xAxis, back - front)
-	straight(Vector3.new(P.GroundHalfWidth - depth, 0, (front + back) / 2), Vector3.xAxis, back - front)
+	side(Vector3.new(0, 0, P.GroundFrontZ + depth), -Vector3.zAxis, 2 * x)
+	side(Vector3.new(0, 0, P.GroundBackZ - depth), Vector3.zAxis, 2 * x)
+	side(Vector3.new(-P.GroundHalfWidth + depth, 0, (front + back) / 2), -Vector3.xAxis, back - front)
+	for _, piece in eastPieces(front, back) do
+		side(
+			Vector3.new(P.GroundHalfWidth - depth, 0, (piece.from + piece.to) / 2),
+			Vector3.xAxis,
+			piece.to - piece.from
+		)
+	end
 
-	-- Each corner turns left from one side's facing to the next.
-	local function corner(at: Vector3, startOut: Vector3)
-		CurvedWall.corner(wall, CFrame.lookAt(at, at + startOut), P.WallCornerRadius, 90, P.WallCornerSlices, options)
+	local function turn(at: Vector3, startOut: Vector3)
+		corner(CFrame.lookAt(at, at + startOut))
 	end
-	corner(Vector3.new(-x, 0, front), -Vector3.zAxis)
-	corner(Vector3.new(x, 0, front), Vector3.xAxis)
-	corner(Vector3.new(x, 0, back), Vector3.zAxis)
-	corner(Vector3.new(-x, 0, back), -Vector3.xAxis)
+	turn(Vector3.new(-x, 0, front), -Vector3.zAxis)
+	turn(Vector3.new(x, 0, front), Vector3.xAxis)
+	turn(Vector3.new(x, 0, back), Vector3.zAxis)
+	turn(Vector3.new(-x, 0, back), -Vector3.xAxis)
+end
+
+-- Curved walls all around the ground, so a car heading off the edge rides up
+-- the wall and drops back inside. Straight walls along each side, joined by
+-- curved corners. The Scrapyard cuts its gate out of the east side when it is
+-- built.
+local function buildEdgeWall(parent: Instance)
+	local wall = Instance.new("Folder")
+	wall.Name = "EdgeWall"
+	wall.Parent = parent
+
+	edgeLayout(function(base, length)
+		CurvedWall.straight(wall, base, length, EDGE_OPTIONS)
+	end, function(pivot)
+		CurvedWall.corner(wall, pivot, P.WallCornerRadius, 90, P.WallCornerSlices, EDGE_OPTIONS)
+	end, function(front, back)
+		return { { from = front, to = back } }
+	end)
+end
+
+-- The glass on top of the edge wall (Tuning.TestPark.Glass), with the
+-- Scrapyard's gate left open all the way up. Built on every server start,
+-- since the wall itself is saved in the place; any glass already there is
+-- replaced.
+function TestPark.buildEdgeGlass(park: Instance)
+	local old = park:FindFirstChild("EdgeGlass")
+	if old then
+		old:Destroy()
+	end
+	local glass = Instance.new("Folder")
+	glass.Name = "EdgeGlass"
+
+	local G = P.Glass
+	local pane: CurvedWall.Pane = {
+		height = G.Height,
+		thickness = G.Thickness,
+		color = G.Color,
+		transparency = G.Transparency,
+	}
+	local S = Tuning.Scrapyard
+	edgeLayout(function(base, length)
+		CurvedWall.straightPane(glass, base, length, EDGE_OPTIONS, pane)
+	end, function(pivot)
+		CurvedWall.cornerPane(glass, pivot, P.WallCornerRadius, 90, P.WallCornerSlices, EDGE_OPTIONS, pane)
+	end, function(front, back)
+		return Scrapyard.cutSpan(front, back, S.GateZ - S.GateWidth / 2, S.GateZ + S.GateWidth / 2)
+	end)
+	glass.Parent = park
 end
 
 function TestPark.build(): Folder
@@ -198,6 +253,7 @@ function TestPark.build(): Folder
 
 	buildGround(folder)
 	buildEdgeWall(folder)
+	TestPark.buildEdgeGlass(folder)
 
 	local runwayStart = P.SpawnZ + 30
 	local runwayLength = runwayStart - P.RampStartZ

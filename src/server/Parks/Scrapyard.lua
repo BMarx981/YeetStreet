@@ -41,6 +41,13 @@ local function wallOptions(): CurvedWall.Options
 		thickness = S.Wall.Thickness,
 		color = S.WallColor,
 		material = Enum.Material.CorrodedMetal,
+		-- The same glass as the map's edge wall.
+		pane = {
+			height = Tuning.TestPark.Glass.Height,
+			thickness = Tuning.TestPark.Glass.Thickness,
+			color = Tuning.TestPark.Glass.Color,
+			transparency = Tuning.TestPark.Glass.Transparency,
+		},
 	}
 end
 

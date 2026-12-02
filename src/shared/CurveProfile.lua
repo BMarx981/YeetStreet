@@ -120,6 +120,12 @@ function CurveProfile.extent(radius: number, endAngle: number): (number, number)
 	return depth, radius * (1 - math.cos(finish))
 end
 
+-- Where the top of the curve ends: how far out from the base line, and how
+-- high. On a lean-back wall it is short of the deepest point.
+function CurveProfile.tip(radius: number, endAngle: number): (number, number)
+	return point(radius, math.rad(endAngle))
+end
+
 -- Length of a plank in one slice of a corner swept by `sliceAngle` degrees,
 -- `distance` studs from the pivot, so neighboring slices meet.
 function CurveProfile.sliceLength(distance: number, sliceAngle: number): number

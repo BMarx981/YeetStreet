@@ -3,7 +3,9 @@
 -- Reusable curved wall pieces for building parks: quarter pipes, lean-back
 -- walls, half pipes, swept corners, and bowls. The cross section comes from
 -- CurveProfile; this module builds it from anchored planks inside a Model whose
--- pivot is the piece's base, so a piece moves as one.
+-- pivot is the piece's base, so a piece moves as one. A wall can also carry a
+-- glass pane standing straight up from the top edge of its curve, to stop
+-- cars flying over it.
 --
 -- A `base` CFrame sits on the ground on the line where the curve starts, with
 -- its LookVector pointing the way the wall rises. Its RightVector runs along
@@ -22,6 +24,15 @@ local OVERLAP = 0.4
 
 local DEFAULT_COLOR = Color3.fromRGB(150, 154, 162)
 
+-- A glass pane on the top edge of the curve, rising to `height` above the
+-- wall's base, its face toward the ground in line with the edge.
+export type Pane = {
+	height: number,
+	thickness: number,
+	color: Color3,
+	transparency: number,
+}
+
 export type Options = {
 	radius: number,
 	endAngle: number, -- degrees: 90 is a quarter pipe, past 90 leans back
@@ -32,6 +43,8 @@ export type Options = {
 	-- Where set, the curve stops at this height and runs flat in to the top
 	-- of the whole curve, for a wall lower than the curve.
 	height: number?,
+	-- Where set, the wall carries this pane. Not for a wall with `height`.
+	pane: Pane?,
 }
 
 local function newModel(parent: Instance, name: string, pivot: CFrame): Model
@@ -69,18 +82,87 @@ local function buildPlank(parent: Instance, base: CFrame, plank: CurveProfile.Pl
 	part.Parent = parent
 end
 
+-- `width` wide, centered on `base` along the wall.
+local function buildPane(parent: Instance, base: CFrame, width: number, options: Options, pane: Pane)
+	local out, up = CurveProfile.tip(options.radius, options.endAngle)
+	local tall = pane.height - up
+	local part = Instance.new("Part")
+	part.Name = "Pane"
+	part.Anchored = true
+	part.Size = Vector3.new(width, tall, pane.thickness)
+	part.CFrame = base * CFrame.new(0, up + tall / 2, -(out + pane.thickness / 2))
+	part.Color = pane.color
+	part.Material = Enum.Material.Glass
+	part.Transparency = pane.transparency
+	part.CastShadow = false
+	part.TopSurface = Enum.SurfaceType.Smooth
+	part.BottomSurface = Enum.SurfaceType.Smooth
+	part.Parent = parent
+end
+
+-- A model for panes, sent to every client when it joins and never streamed
+-- out: the driver's client runs the car's physics, and a car only hits glass
+-- its client has.
+local function paneModel(parent: Instance, pivot: CFrame): Model
+	local model = newModel(parent, "Pane", pivot)
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	return model
+end
+
+-- Calls `each` with the base and length of every piece of a straight run
+-- `length` studs long, centered on `base`: one, or equal pieces where it is
+-- longer than one part can be.
+local function eachPiece(base: CFrame, length: number, each: (pieceBase: CFrame, pieceLength: number) -> ())
+	local pieces = math.ceil(length / MAX_PART)
+	local pieceLength = length / pieces
+	for i = 1, pieces do
+		each(base * CFrame.new((i - 0.5) * pieceLength - length / 2, 0, 0), pieceLength)
+	end
+end
+
+-- The pane alone along a straight run of wall, for a wall already built.
+function CurvedWall.straightPane(parent: Instance, base: CFrame, length: number, options: Options, pane: Pane): Model
+	local model = paneModel(parent, base)
+	eachPiece(base, length, function(pieceBase, pieceLength)
+		buildPane(model, pieceBase, pieceLength, options, pane)
+	end)
+	return model
+end
+
+-- The pane alone along a corner of wall (see corner), for a wall already
+-- built. Each slice is as wide as its outer face, so neighbors close up.
+function CurvedWall.cornerPane(
+	parent: Instance,
+	pivot: CFrame,
+	turnRadius: number,
+	turnAngle: number,
+	slices: number,
+	options: Options,
+	pane: Pane
+): Model
+	local model = paneModel(parent, pivot)
+	local out = CurveProfile.tip(options.radius, options.endAngle)
+	local sliceAngle = turnAngle / slices
+	local width = CurveProfile.sliceLength(turnRadius + out + pane.thickness, sliceAngle)
+	for i = 1, slices do
+		local base = pivot * CFrame.Angles(0, math.rad(sliceAngle * (i - 0.5)), 0) * CFrame.new(0, 0, -turnRadius)
+		buildPane(model, base, width, options, pane)
+	end
+	return model
+end
+
 -- A straight run of wall `length` studs long, centered on `base`. Longer than
 -- one part can be, it is split into equal pieces.
 function CurvedWall.straight(parent: Instance, base: CFrame, length: number, options: Options): Model
 	local model = newModel(parent, "CurvedWall", base)
 	local planks = profile(options)
-	local pieces = math.ceil(length / MAX_PART)
-	local pieceLength = length / pieces
-	for i = 1, pieces do
-		local pieceBase = base * CFrame.new((i - 0.5) * pieceLength - length / 2, 0, 0)
+	eachPiece(base, length, function(pieceBase, pieceLength)
 		for _, plank in planks do
 			buildPlank(model, pieceBase, plank, pieceLength, options)
 		end
+	end)
+	if options.pane then
+		CurvedWall.straightPane(model, base, length, options, options.pane)
 	end
 	return model
 end
@@ -105,6 +187,9 @@ function CurvedWall.corner(
 		for _, plank in planks do
 			buildPlank(model, base, plank, CurveProfile.sliceLength(turnRadius + plank.out, sliceAngle), options)
 		end
+	end
+	if options.pane then
+		CurvedWall.cornerPane(model, pivot, turnRadius, turnAngle, slices, options, options.pane)
 	end
 	return model
 end

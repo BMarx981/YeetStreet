@@ -1930,6 +1930,14 @@ Tuning.TestPark = {
 	WallThickness = 2,
 	WallCornerRadius = 200, -- corner sweep radius, to where the curve starts
 	WallCornerSlices = 12,
+	-- A tinted glass pane standing on the wall's top edge, Height above the
+	-- ground, so cars can't fly off the map. The Scrapyard's wall has one too.
+	Glass = {
+		Height = 1000,
+		Thickness = 2,
+		Color = Color3.fromRGB(120, 190, 235),
+		Transparency = 0.6,
+	},
 	RunwayWidth = 60,
 	SpawnZ = 700,
 	SpawnHeight = 2.6,
