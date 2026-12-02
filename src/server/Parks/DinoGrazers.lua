@@ -79,7 +79,7 @@ function DinoGrazers.start(
 			end
 		end
 		Grazer.step(s, cars, territory, rng, dt, G)
-		for _, car in crashes(s.x, s.z, s.heading) do
+		for _, car in crashes(s.x, s.z, s.heading, dt) do
 			Grazer.hit(s, car)
 		end
 		place()

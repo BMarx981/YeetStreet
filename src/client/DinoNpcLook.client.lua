@@ -198,10 +198,10 @@ RunService.RenderStepped:Connect(function(dt: number)
 		local last = npc.shown
 		local at = if last then last:Lerp(goal, 1 - math.exp(-SMOOTH * dt)) else goal
 		npc.shown = at
-		-- Its speed along its heading, in its car's studs, so a big dino
-		-- steps no faster than its car would.
+		-- Its legs step as its car's would at its speed, not slowed by its
+		-- size, so a walk still shows a stride and a run a full one.
 		local speed = if last and dt > 0 then (at.Position - last.Position):Dot(at.LookVector) / dt else 0
-		DinoLegs.step(npc.moves, speed / SCALE, false, dt)
+		DinoLegs.step(npc.moves, speed, false, dt)
 		if (at.Position - eye).Magnitude > DRAW_DISTANCE then
 			continue
 		end

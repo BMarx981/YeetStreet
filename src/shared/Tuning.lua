@@ -4257,7 +4257,7 @@ Tuning.Dino = {
 	-- line from Hit.Back behind its middle to Hit.Front ahead, up to
 	-- Hit.Height high; the tail doesn't count.
 	Grazers = {
-		Scale = 3,
+		Scale = 9,
 		Herd = {
 			{
 				Look = "Brachiosaurus",
@@ -4265,7 +4265,7 @@ Tuning.Dino = {
 				Z = 200,
 				Heading = 120,
 				Seed = 21,
-				Hit = { Front = 17, Back = 12, Radius = 10, Height = 25 },
+				Hit = { Front = 51, Back = 36, Radius = 30, Height = 75 },
 			},
 			{
 				Look = "Triceratops",
@@ -4273,11 +4273,14 @@ Tuning.Dino = {
 				Z = -500,
 				Heading = -60,
 				Seed = 22,
-				Hit = { Front = 17, Back = 11, Radius = 10, Height = 16 },
+				Hit = { Front = 51, Back = 33, Radius = 30, Height = 48 },
 			},
 		},
 		-- After a car crashes into an NPC, seconds before that car can again.
 		HitRest = 2,
+		-- Studs a second a car must be going for touching an NPC to count as
+		-- a crash, so a parked car doesn't keep knocking it.
+		HitSpeed = 20,
 		WalkSpeed = 10,
 		RunSpeed = 45,
 		Accel = 40,
@@ -4285,9 +4288,9 @@ Tuning.Dino = {
 		Sight = 120,
 		Calm = 260,
 		RoamRadius = 400,
-		GoalReach = 20,
+		GoalReach = 40,
 		GoalTime = 30,
-		Body = 25,
+		Body = 75,
 		AirHeight = 8,
 		StumbleTime = 1.5,
 		FleeAhead = 150,
@@ -4384,8 +4387,8 @@ Tuning.Dino = {
 	-- The Spinosaurus NPC, which hunts cars the way the T-Rex does (Rex, run
 	-- through Parks.DinoRex): the numbers below mean what they do in
 	-- Tuning.Dino.Rex. It looks like its dino car, Tuning.Dino.Grazers.Scale
-	-- times bigger (DinoNpcLook), about 45 long, so it walks the trees' ground
-	-- from X, Z facing Heading, and snaps only low. Its Head is where its
+	-- times bigger (DinoNpcLook), about 135 long, so it walks the trees' ground
+	-- from X, Z facing Heading. Its Head is where its
 	-- drawn head is at that size, and the whole Spinosaurus is drawn following
 	-- it, so a lunge throws its body forward and a held car shakes it all.
 	Spino = {
@@ -4400,12 +4403,12 @@ Tuning.Dino = {
 		Sight = 200,
 		Lose = 320,
 		RoamRadius = 400,
-		GoalReach = 20,
+		GoalReach = 40,
 		GoalTime = 30,
-		Body = 25,
-		Neck = 12,
-		Reach = 30,
-		BiteHeight = 20,
+		Body = 75,
+		Neck = 36,
+		Reach = 90,
+		BiteHeight = 60,
 		Cone = 40,
 		WindUp = 0.5,
 		AirWindUp = 0.2,
@@ -4417,23 +4420,23 @@ Tuning.Dino = {
 		SlipChance = 0.3,
 		Stun = 3,
 		Chew = 2,
-		Bite = 10,
+		Bite = 24,
 		AirHeight = 8,
 		Gravity = Tuning.World.Gravity,
 		Head = {
-			Size = Vector3.new(7.3, 8, 11),
-			Rest = Vector3.new(0, 8.75, -12.15),
-			Back = Vector3.new(0, 10.5, -9),
-			Shoulders = Vector3.new(0, 8.75, -2),
-			Hold = Vector3.new(0, 7, -13),
+			Size = Vector3.new(22, 24, 33),
+			Rest = Vector3.new(0, 26.25, -36.45),
+			Back = Vector3.new(0, 31.5, -27),
+			Shoulders = Vector3.new(0, 26.25, -6),
+			Hold = Vector3.new(0, 21, -39),
 			HoldTip = -15,
-			CarDrop = 2,
-			CarIn = 2,
+			CarDrop = 6,
+			CarIn = 6,
 		},
 		-- Only ChompRate is used: how often its jaws chomp while it chews.
 		Look = { ChompRate = 3 },
 		-- Its body for crashes, as in Tuning.Dino.Grazers.Herd.
-		Hit = { Front = 18, Back = 13, Radius = 10, Height = 17 },
+		Hit = { Front = 54, Back = 39, Radius = 30, Height = 51 },
 	},
 	-- The pterodactyl (Ptero; Parks.DinoPtero runs it). It perches on a
 	-- rock spire at X, Z in the park facing Heading degrees, takes off after

@@ -298,7 +298,7 @@ function DinoRex.start(model: Model, territory: Rex.Territory, x: number, z: num
 		end
 		local caught = Rex.step(s, cars, territory, rng, dt, R)
 		if crashes then
-			for _, car in crashes(s.x, s.z, s.heading) do
+			for _, car in crashes(s.x, s.z, s.heading, dt) do
 				Rex.provoke(s, car)
 			end
 		end

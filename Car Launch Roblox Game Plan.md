@@ -550,7 +550,7 @@ Brian's picks:
 
 - **Which:** the dino cars the valley doesn't already have: Spinosaurus, Brachiosaurus and Triceratops. The park T-Rex and the three raptor packs stay as they are.
 - **Where:** Dino Valley only.
-- **Size:** about 3 times a car, so a meat eater can hold a car in its jaws. The park T-Rex stays the biggest.
+- **Size:** about 3 times a car, so a meat eater can hold a car in its jaws. The park T-Rex stays the biggest. Changed Dec 1: 3 times bigger again, 9 times a car (the Brachiosaurus about 90 long and 75 tall).
 - **Meat eater** (Spinosaurus): eats cars like the park T-Rex, and attacks a car that hits it.
 - **Plant eaters** (Brachiosaurus, Triceratops): run away from cars that come close, and stumble when hit.
 - **Points:** crashing into any of them pays like a palm tree.
@@ -570,7 +570,7 @@ Steps, one diff each:
 1. Plant eater brain: a pure Grazer module that roams, runs from the nearest car on the ground within sight, and stumbles when hit, reusing the T-Rex's walking and steering. Tests. Done Dec 1 (Grazer, 9 tests).
 2. Brachiosaurus and Triceratops in the valley: the server runs them and moves one invisible part each; every client draws the dino car look 3 times bigger on it, legs walking and tail swaying. Written Dec 1 (DinoGrazers, DinoNpcLook, Tuning.Dino.Grazers). Checked in Play by script: both walk at 10, the Brachiosaurus ran from a car parked 60 away, up to 45, and both stand on the grass in screenshots. Not seen by Brian.
 3. Spinosaurus: runs on the T-Rex brain with its own numbers, catching and chewing cars like the T-Rex; every client draws the Spinosaurus car look 3 times bigger, jaw chomping. Written Dec 1 (Tuning.Dino.Spino through DinoRex, "Spino snack" 300 when caught in the air; DinoNpcLook draws the whole dino following its Head, and all NPCs now glide after the server like the T-Rex). Checked in Play by script: a car parked 45 in front was chased, lunged at and caught in 1.4 s, held and chewed, and respawned; a screenshot shows the car in its jaws. Not seen by Brian.
-4. Hits: crashing into any of the three pays like a palm tree on a run; the plant eaters stumble, and the Spinosaurus goes after the car that hit it. Written Dec 1 (DinoBump, 4 tests; Rex.provoke, 2 tests; Parks.DinoHits fires a "Dino" target worth 200, "Dino smash"; the plant eaters rock side to side while they stumble). Not yet run in Play: Brian was driving.
+4. Hits: crashing into any of the three pays like a palm tree on a run; the plant eaters stumble, and the Spinosaurus goes after the car that hit it. Written Dec 1 (DinoBump, 4 tests; Rex.provoke, 2 tests; Parks.DinoHits fires a "Dino" target worth 200, "Dino smash"; the plant eaters rock side to side while they stumble). Checked in Play by script at 9 times size: a car parked against the Triceratops only makes it run; one driven through it at 100 made it stumble 1.5 s, then run, then calm down. Found and fixed: a parked car counted as a new crash every 2 s, so a crash now needs the car going at least HitSpeed (20). Legs now step at the NPC's own speed, since at its size they barely moved.
 5. Pterodactyl restyle: drawn in blocks in the dino car style.
 6. Sounds and replays: footsteps and roars, and the NPCs shown in replays like the park T-Rex.
 
