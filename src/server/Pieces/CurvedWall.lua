@@ -11,6 +11,7 @@
 -- its LookVector pointing the way the wall rises. Its RightVector runs along
 -- the wall.
 
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CurveProfile = require(ReplicatedStorage.CurveProfile)
@@ -95,8 +96,13 @@ local function buildPane(parent: Instance, base: CFrame, width: number, options:
 	part.Material = Enum.Material.Glass
 	part.Transparency = pane.transparency
 	part.CastShadow = false
+	-- Frictionless, so a car pressed against it by its jets still slides
+	-- down instead of hanging there.
+	part.CustomPhysicalProperties = PhysicalProperties.new(2.4, 0, 0.2, 100, 1)
 	part.TopSurface = Enum.SurfaceType.Smooth
 	part.BottomSurface = Enum.SurfaceType.Smooth
+	-- CarSensor never counts glass as ground, so hitting it never ends a run.
+	CollectionService:AddTag(part, "Glass")
 	part.Parent = parent
 end
 

@@ -1412,7 +1412,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 				gravitron(watch, reading)
 				globe(watch)
 				towerBurst(watch, reading)
-				if os.clock() >= watch.hitsFrom then
+				if os.clock() >= watch.hitsFrom and not reading.glassHit then
 					hurt(watch, reading.impact)
 				end
 				-- Armed until it leaves the ground, so the run counts from

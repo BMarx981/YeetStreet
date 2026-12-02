@@ -1305,6 +1305,9 @@ Tuning.Contact = {
 	ProbeMargin = 0.6, -- extra ray length past the wheel radius
 	AirDelay = 0.1,
 	LandWheels = 2,
+	-- A hit with glass (parts tagged Glass) this close round the hull is the
+	-- glass's, and does no damage (CarSensor, ScoreService).
+	GlassReach = 10,
 }
 
 -- Launch pads (CarController). A pad pushes only a car whose velocity points

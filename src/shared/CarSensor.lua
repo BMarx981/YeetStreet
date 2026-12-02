@@ -49,6 +49,8 @@ export type Reading = {
 	-- The change in velocity since the last step that gravity does not
 	-- explain, in the car's own space (see Impact). Zero after a reset.
 	impact: Vector3,
+	-- The hit was on glass, which never hurts the car.
+	glassHit: boolean,
 	sample: RunTracker.Sample,
 }
 
@@ -95,6 +97,28 @@ local function isLava(part: Instance): boolean
 	return CollectionService:HasTag(part, "Lava")
 end
 
+-- Glass (the tall panes on the outer walls) is never ground: wheels on it
+-- leave the car flying, so bouncing off it never ends a run.
+local function isGlass(part: Instance): boolean
+	return CollectionService:HasTag(part, "Glass")
+end
+
+-- Every glass part, for finding a hit on glass.
+local glassParams = OverlapParams.new()
+glassParams.FilterType = Enum.RaycastFilterType.Include
+local function refreshGlass()
+	glassParams.FilterDescendantsInstances = CollectionService:GetTagged("Glass")
+end
+refreshGlass()
+CollectionService:GetInstanceAddedSignal("Glass"):Connect(refreshGlass)
+CollectionService:GetInstanceRemovedSignal("Glass"):Connect(refreshGlass)
+
+-- Whether any glass is within GlassReach of the hull.
+local function nearGlass(hull: BasePart, cf: CFrame): boolean
+	local reach = Vector3.one * (2 * Tuning.Contact.GlassReach)
+	return #workspace:GetPartBoundsInBox(cf, hull.Size + reach, glassParams) > 0
+end
+
 -- Counts wheels touching the ground and returns any launch pad under them,
 -- and whether any of them is on lava.
 local function probe(sensor: Sensor, cf: CFrame): (number, BasePart?, boolean)
@@ -104,7 +128,7 @@ local function probe(sensor: Sensor, cf: CFrame): (number, BasePart?, boolean)
 	local lava = false
 	for _, wheel in sensor.wheels do
 		local hit = workspace:Raycast(wheel.Position, down, sensor.rayParams)
-		if hit then
+		if hit and not isGlass(hit.Instance) then
 			count += 1
 			local part = hit.Instance
 			if part:IsA("BasePart") and part:GetAttribute("LaunchSpeed") then
@@ -185,6 +209,9 @@ function CarSensor.read(sensor: Sensor, dt: number, up: Vector3?): Reading
 	local RT = Tuning.Righting
 	local upward = up or Vector3.yAxis
 	local ground = workspace:Raycast(cf.Position, -upward * RT.GroundProbe, sensor.rayParams)
+	if ground and isGlass(ground.Instance) then
+		ground = nil
+	end
 	local lying = Righting.lying(wheelsDown, cf.UpVector:Dot(upward), ground ~= nil, RT)
 
 	local padBelow: BasePart? = nil
@@ -197,6 +224,7 @@ function CarSensor.read(sensor: Sensor, dt: number, up: Vector3?): Reading
 
 	local rotation = turn(sensor.lastCFrame, cf)
 	local hit = impact(sensor.lastCFrame, sensor.lastVelocity, cf, velocity, dt)
+	local glassHit = hit.Magnitude >= Tuning.Toughness.ShowImpact and nearGlass(sensor.hull, cf)
 	sensor.lastCFrame = cf
 	sensor.lastVelocity = velocity
 	return {
@@ -207,6 +235,7 @@ function CarSensor.read(sensor: Sensor, dt: number, up: Vector3?): Reading
 		airborne = sensor.contact.airborne,
 		lying = lying,
 		impact = hit,
+		glassHit = glassHit,
 		sample = {
 			dt = dt,
 			airborne = sensor.contact.airborne,
