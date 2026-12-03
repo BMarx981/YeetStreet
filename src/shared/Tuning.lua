@@ -1974,6 +1974,22 @@ Tuning.TestPark = {
 		-- NearDistance of it, fading in to Transparency as they get closer.
 		NearDistance = 20,
 		NearSize = 30,
+		-- A car hitting the glass sets off a red forcefield burst that spreads
+		-- from the point of impact (ForcefieldHit, ForcefieldBurst). Strength
+		-- is the hit's sudden change in speed (Tuning.Toughness); MinStrength
+		-- matches ShowImpact, the softest hit CarSensor reports as glassHit.
+		Burst = {
+			MinStrength = 20,
+			FullStrength = 150,
+			MinRadius = 10,
+			MaxRadius = 40,
+			MinOpacity = 0.3, -- how solid the burst starts, 0 to 1
+			MaxOpacity = 0.9,
+			Time = 0.6, -- seconds to spread out and fade away
+			Color = Color3.fromRGB(255, 40, 40),
+			Cooldown = 0.3, -- seconds before the same car sets off another
+			Reach = 20, -- studs from the car to the glass it hit
+		},
 	},
 	RunwayWidth = 60,
 	SpawnZ = 700,

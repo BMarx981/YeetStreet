@@ -85,6 +85,7 @@ local CarSounds = require(script.Parent.CarSounds)
 local ChaseCamera = require(script.Parent.ChaseCamera)
 local CrusherCamera = require(script.Parent.CrusherCamera)
 local EruptionCamera = require(script.Parent.EruptionCamera)
+local ForcefieldBurst = require(script.Parent.ForcefieldBurst)
 local Controls = require(script.Parent.Controls)
 local GarageMenu = require(script.Parent.GarageMenu)
 local GrindRide = require(script.Parent.GrindRide)
@@ -183,6 +184,8 @@ local brakesSent = false
 -- When this client last set the car's speed itself, or held it on a ride or
 -- in a creature's grip, so the jolt isn't heard as a hit (CarSounds.hit).
 local pushedAt = -math.huge
+-- When this car last set off a forcefield burst on the edge glass.
+local glassBurstAt = -math.huge
 local stuckTime = 0
 local resetHeld = false
 local exitHeld = false
@@ -822,6 +825,10 @@ local function step(r: Rig, dt: number)
 		end
 	end
 	CarSounds.hit(reading.impact, os.clock() - pushedAt)
+	if reading.glassHit and now - glassBurstAt >= Tuning.TestPark.Glass.Burst.Cooldown then
+		glassBurstAt = now
+		ForcefieldBurst.at(cf.Position, reading.impact.Magnitude)
+	end
 
 	local RT = Tuning.Righting
 	local upright = cf.UpVector:Dot(up)

@@ -177,6 +177,7 @@ type Watch = {
 	-- jumps when its driver's game takes it back, which is not a hit.
 	hitsFrom: number,
 	ballAt: number, -- os.clock() when a wrecking ball last smacked it
+	glassAt: number, -- os.clock() when its last glass hit was sent (GlassHit)
 	hammerAt: number, -- os.clock() when a Hammer Alley hammer last hit it
 	alleyRun: boolean, -- running Hammer Alley from its start (ScrapPay.alleyRun)
 	crushing: boolean, -- being crushed in the Scrapyard's crusher, which pays when it wrecks
@@ -221,6 +222,13 @@ resetCar.Parent = ReplicatedStorage
 local carWrecked = Instance.new("RemoteEvent")
 carWrecked.Name = "CarWrecked"
 carWrecked.Parent = ReplicatedStorage
+
+-- A car hit the edge glass: sent to every other player with where the car
+-- was and how hard it hit, for the red forcefield burst there
+-- (ForcefieldBurst). The driver's own game bursts the moment it feels the hit.
+local glassHit = Instance.new("RemoteEvent")
+glassHit.Name = "GlassHit"
+glassHit.Parent = ReplicatedStorage
 
 -- A run beat its player's Best (NewBest): sent to that player, or to every
 -- client when it is big enough to shout, with the player and the new Best.
@@ -307,6 +315,7 @@ local function watchFor(car: Model): Watch?
 		chewFor = Tuning.Dino.Rex.Chew,
 		hitsFrom = -math.huge,
 		ballAt = -math.huge,
+		glassAt = -math.huge,
 		hammerAt = -math.huge,
 		alleyRun = false,
 		crushing = false,
@@ -1414,6 +1423,14 @@ RunService.Heartbeat:Connect(function(dt: number)
 				towerBurst(watch, reading)
 				if os.clock() >= watch.hitsFrom and not reading.glassHit then
 					hurt(watch, reading.impact)
+				end
+				if reading.glassHit and os.clock() - watch.glassAt >= Tuning.TestPark.Glass.Burst.Cooldown then
+					watch.glassAt = os.clock()
+					for _, other in Players:GetPlayers() do
+						if other ~= watch.player then
+							glassHit:FireClient(other, watch.sensor.hull.Position, reading.impact.Magnitude)
+						end
+					end
 				end
 				-- Armed until it leaves the ground, so the run counts from
 				-- there; in the air already, armed once, and it flies.

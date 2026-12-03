@@ -4,7 +4,9 @@
 -- CurvedWall) on this client, so they never tint the sky. Once the player's
 -- car or character comes within NearDistance of a pane, a disc of the same
 -- glass shows on that pane at the closest point, fading in as they get
--- closer. Only for looks: the panes still collide as before.
+-- closer. Only for looks: the panes still collide as before. Also bursts
+-- red where other players' cars hit the glass, as the server says on
+-- ReplicatedStorage.GlassHit (ForcefieldBurst).
 -- Numbers are in Tuning.TestPark.Glass.
 
 local CollectionService = game:GetService("CollectionService")
@@ -12,6 +14,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local ForcefieldBurst = require(script.Parent:WaitForChild("ForcefieldBurst"))
 local Tuning = require(ReplicatedStorage.Tuning)
 
 local G = Tuning.TestPark.Glass
@@ -54,14 +57,7 @@ disc.Parent = workspace.CurrentCamera
 local function nearest(position: Vector3): (BasePart?, Vector3, number)
 	local best: BasePart?, bestPoint, bestDistance = nil, Vector3.zero, G.NearDistance
 	for pane in panes do
-		local half = pane.Size / 2
-		local here = pane.CFrame:PointToObjectSpace(position)
-		local point = Vector3.new(
-			math.clamp(here.X, -half.X, half.X),
-			math.clamp(here.Y, -half.Y, half.Y),
-			math.clamp(here.Z, -half.Z, half.Z)
-		)
-		local distance = (here - point).Magnitude
+		local point, distance = ForcefieldBurst.closest(pane, position)
 		if distance < bestDistance then
 			best, bestPoint, bestDistance = pane, point, distance
 		end
@@ -89,3 +85,10 @@ RunService.Heartbeat:Connect(function()
 	disc.CFrame = pane.CFrame * CFrame.new(point.X, point.Y, 0) * CFrame.Angles(0, math.rad(90), 0)
 	disc.Transparency = 1 - (1 - glass) * near
 end)
+
+local glassHit = ReplicatedStorage:WaitForChild("GlassHit")
+if glassHit:IsA("RemoteEvent") then
+	glassHit.OnClientEvent:Connect(ForcefieldBurst.at)
+else
+	warn("EdgeGlassLook: ReplicatedStorage.GlassHit is not a RemoteEvent; no bursts for other cars")
+end
