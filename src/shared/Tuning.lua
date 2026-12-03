@@ -1969,6 +1969,11 @@ Tuning.TestPark = {
 		Thickness = 2,
 		Color = Color3.fromRGB(120, 190, 235),
 		Transparency = 0.6,
+		-- Each client hides the panes (EdgeGlassLook) and shows a NearSize
+		-- disc of glass on the closest pane once the player is within
+		-- NearDistance of it, fading in to Transparency as they get closer.
+		NearDistance = 20,
+		NearSize = 30,
 	},
 	RunwayWidth = 60,
 	SpawnZ = 700,
