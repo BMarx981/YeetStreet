@@ -1985,7 +1985,14 @@ Tuning.TestPark = {
 			MaxRadius = 40,
 			MinOpacity = 0.3, -- how solid the burst starts, 0 to 1
 			MaxOpacity = 0.9,
-			Time = 0.6, -- seconds to spread out and fade away
+			Time = 1.75, -- seconds for the first ring to spread out and fade away
+			-- Rings ripple out one after another, RingGap seconds apart, each
+			-- a little smaller and fainter than the one before.
+			Rings = 3,
+			RingGap = 0.2,
+			RingWidth = 2, -- studs across each ring as it starts; it thins as it spreads
+			RingGlow = 2, -- how brightly the rings glow (their SurfaceGui's Brightness)
+			CoreTime = 0.4, -- seconds the bright flash at the point of impact lasts
 			Color = Color3.fromRGB(255, 40, 40),
 			Cooldown = 0.3, -- seconds before the same car sets off another
 			Reach = 20, -- studs from the car to the glass it hit
