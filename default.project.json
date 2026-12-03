@@ -30,6 +30,13 @@
         "$ignoreUnknownInstances": true
       }
     },
+    "StarterGui": {
+      "$className": "StarterGui",
+      "$ignoreUnknownInstances": true,
+      "$properties": {
+        "ScreenOrientation": "LandscapeSensor"
+      }
+    },
     "Workspace": {
       "$className": "Workspace",
       "$properties": {

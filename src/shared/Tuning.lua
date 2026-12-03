@@ -1002,6 +1002,17 @@ Tuning.RebirthChip = {
 	Width = 220, -- pixels
 	ProblemTime = 3, -- seconds a refused rebirth's reason shows on the chip
 	PulseEvery = 5, -- seconds between bounces of the ready REBIRTH button
+	-- On the phone layout (Layout): how far below the top of the screen it
+	-- starts, under the speed readout, and how much smaller it is drawn.
+	CompactTop = 70,
+	CompactScale = 0.8,
+}
+
+-- The phone layout (Layout.compact): touch screens, and screens shorter than
+-- CompactHeight pixels. Phones are touch screens anyway; this is for short
+-- computer windows, and the computer layout still fits at about 490.
+Tuning.Layout = {
+	CompactHeight = 450,
 }
 
 -- The nameplate over other players' cars (CarNameplate).
@@ -1621,6 +1632,10 @@ Tuning.Hud = {
 	ResultTime = 4, -- seconds the run card stays up after a run ends
 	AgainWidth = 180, -- the AGAIN button at the bottom of the run card
 	AgainHeight = 44,
+	-- The short run card on the phone layout (Layout): its width, and how far
+	-- below the top of the screen it starts, clear of the speed readout.
+	CompactCardWidth = 260,
+	CompactCardTop = 70,
 	LuckyTime = 6, -- seconds a lucky run's card stays up
 	JackpotFrom = 10, -- a lucky tier this big also shows across the screen
 	StreakLostFrom = 2, -- the card says a clean streak this long was lost

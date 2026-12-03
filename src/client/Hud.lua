@@ -142,10 +142,14 @@ end
 local function buildCard(gui: ScreenGui): Frame
 	local card = Instance.new("Frame")
 	card.Name = "RunCard"
-	-- On the right, halfway down, clear of the road ahead in the middle.
-	card.AnchorPoint = Vector2.new(1, 0.5)
-	card.Position = UDim2.new(1, -16, 0.5, 0)
-	card.Size = UDim2.fromOffset(300, 0)
+	-- On the right, halfway down, clear of the road ahead in the middle. On
+	-- the phone layout the touch buttons are there, so a narrower card sits
+	-- top middle, under the speed readout.
+	UiStyle.onLayout(function(compact: boolean)
+		card.AnchorPoint = if compact then Vector2.new(0.5, 0) else Vector2.new(1, 0.5)
+		card.Position = if compact then UDim2.new(0.5, 0, 0, H.CompactCardTop) else UDim2.new(1, -16, 0.5, 0)
+		card.Size = UDim2.fromOffset(if compact then H.CompactCardWidth else 300, 0)
+	end)
 	card.AutomaticSize = Enum.AutomaticSize.Y
 	card.BackgroundColor3 = PANEL_COLOR
 	card.BackgroundTransparency = 0.3
@@ -569,6 +573,11 @@ function Hud.onAgain(handler: () -> ())
 	againHandler = handler
 end
 
+-- Whether the run card is on screen.
+function Hud.cardShowing(): boolean
+	return parts ~= nil and parts.gui.Enabled and parts.card.Visible
+end
+
 function Hud.setVisible(visible: boolean)
 	if visible and not parts then
 		parts = build()
@@ -856,10 +865,19 @@ function Hud.result(run: Scoring.Run, score: Scoring.Score, official: boolean, e
 		return cardRow(p.card, order, left, right, textSize)
 	end
 
+	-- How the points were made. The short card on the phone layout leaves
+	-- these out, and keeps the title, the total, and the bonuses.
+	local short = UiStyle.compact()
+	local function detail(left: string, right: string, textSize: number)
+		if not short then
+			add(left, right, textSize)
+		end
+	end
+
 	add(cardTitle(run, score), "", 22)
-	add(string.format("Airtime %.1fs", run.airtime), withCommas(score.airtime), 18)
-	add(`Distance {withCommas(run.distance)}`, withCommas(score.distance), 18)
-	add(`Height {withCommas(run.height)}`, withCommas(score.height), 18)
+	detail(string.format("Airtime %.1fs", run.airtime), withCommas(score.airtime), 18)
+	detail(`Distance {withCommas(run.distance)}`, withCommas(score.distance), 18)
+	detail(`Height {withCommas(run.height)}`, withCommas(score.height), 18)
 
 	local names: { string } = {}
 	local counts: { [string]: number } = {}
@@ -875,21 +893,21 @@ function Hud.result(run: Scoring.Run, score: Scoring.Score, official: boolean, e
 		points[name] += score.trickPoints[i]
 	end
 	for _, name in names do
-		add(if counts[name] > 1 then `{name} x{counts[name]}` else name, withCommas(points[name]), 18)
+		detail(if counts[name] > 1 then `{name} x{counts[name]}` else name, withCommas(points[name]), 18)
 	end
 
 	if score.smash > 0 then
-		add("Smash", withCommas(score.smash), 18)
+		detail("Smash", withCommas(score.smash), 18)
 	end
 	if score.grind > 0 then
-		add(string.format("Grind %.1fs", run.grind or 0), withCommas(score.grind), 18)
+		detail(string.format("Grind %.1fs", run.grind or 0), withCommas(score.grind), 18)
 	end
 	if score.gap > 0 then
 		local gaps = run.gaps or {}
-		add(table.concat(gaps, ", "), withCommas(score.gap), 18)
+		detail(table.concat(gaps, ", "), withCommas(score.gap), 18)
 	end
 	if score.swing > 0 then
-		add("Swing landing", withCommas(score.swing), 18)
+		detail("Swing landing", withCommas(score.swing), 18)
 	end
 	if score.targets > 0 then
 		local kinds: { string } = {}
@@ -906,13 +924,13 @@ function Hud.result(run: Scoring.Run, score: Scoring.Score, official: boolean, e
 			local name = (H.TargetLabels :: { [string]: string })[kind] or `{kind} smash`
 			table.insert(labels, if smashed[kind] > 1 then `{name} x{smashed[kind]}` else name)
 		end
-		add(table.concat(labels, ", "), withCommas(score.targets), 18)
+		detail(table.concat(labels, ", "), withCommas(score.targets), 18)
 	end
 	if score.combo > 1 then
-		add("Combo", multiplier(score.combo), 18)
+		detail("Combo", multiplier(score.combo), 18)
 	end
 	if score.clean > 1 then
-		add("Clean landing", multiplier(score.clean), 18)
+		detail("Clean landing", multiplier(score.clean), 18)
 	end
 	add("Total", withCommas(score.total), 26)
 	local rebirths = Rebirth.count((Players.LocalPlayer :: Player):GetAttribute("Rebirths"))

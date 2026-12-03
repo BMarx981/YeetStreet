@@ -662,6 +662,44 @@ Steps:
 
 Kids and Select: the game shows Ages 16+ until it passes Roblox's evaluation, 100 unique plays from highly engaged age-checked players within 60 days. Brian paid the 1,000 Robux publishing fee on Nov 20. Ads Manager's Qualify for Kids and Select objective reaches only those players and counts toward the 100; a 5 day campaign is set up with the three store thumbnails.
 
+## Phone layout
+
+Checked Dec 3, 2026 in Studio's device simulator, on an iPhone 17 Pro and a Galaxy A06 (the smallest phone listed), in landscape and portrait.
+
+What was wrong:
+
+- Roblox's own thumbstick showed under the steer buttons while driving. Roblox now puts PlayerModule under StarterPlayer, and CarController only looked in PlayerScripts, so it never turned the default controls off.
+- The rebirth chip covered the JETS button (all of it on the A06), the bones counter, and the red X of every menu.
+- The run card covered JETS, GAS, BRAKE, and RESET, and the rebirth chip covered the card's numbers.
+- A second timer chip sat on the ROLL < button.
+- The Daily calendar showed only a sliver of each day above CLAIM.
+- In portrait, GARAGE and DAILY were off screen and buttons sat on each other.
+
+Picks (Dec 3):
+
+- **Phone layout:** used on any touch screen, and on any screen shorter than Tuning.Layout.CompactHeight. Tablets get it too, since the full run card covers their JETS and GAS.
+- **Rebirth chip:** on the phone layout, a smaller chip sits top middle under the speed readout. It hides while a menu is open or the run card is up; the garage's REBIRTH row still works then. Computers keep the right side spot.
+- **Run card:** on the phone layout, a short card top middle: the total, the bonus lines, and AGAIN. Airtime, distance, and height stay on computers.
+- **Portrait:** phones are locked to landscape.
+
+Steps, one diff each:
+
+1. Default controls off while driving: CarController finds PlayerModule in StarterPlayer too.
+2. Lock phones to landscape.
+3. Pure Layout.compact (touch screen or short screen), with tests.
+4. Timer chips start at the top left on the phone layout, clear of the roll buttons.
+5. The rebirth chip on the phone layout: top middle, smaller, hidden while a menu or the run card is up.
+6. The short run card on the phone layout.
+7. Daily on the phone layout: a full row of days above CLAIM.
+8. Checked by screenshot on the iPhone 17 Pro, the Galaxy A06, an iPad, and a computer screen.
+
+All 8 steps done Dec 3, checked by screenshot on all four. Found along the way:
+
+- The newer PlayerModule has no GetControls. It has a ControlModule.Enabled flag instead, but switching that from CarController didn't hide the thumbstick in testing. GuiService.TouchControlsEnabled, off while driving, does.
+- PlayerGui.ScreenOrientation set from a script went back to Sensor, so the landscape lock is set on StarterGui instead, in the Rojo project file. The Rojo plugin didn't apply that to the open place, so it was also set by hand in Studio.
+- CompactHeight is 450, not 500: Studio's game view on a Mac with the Output panel open is about 490 tall, and the computer layout fits there.
+- Left as is: the "Hit 64 underside" line at 70% of the screen height runs under the bottom of the short run card for a moment after a hit.
+
 ## Technical approach
 
 The client drives and flies the car for smooth feel; the server owns stats, cash, and scores.
@@ -688,7 +726,7 @@ Nothing past M0 starts until flight feels fun with one car and one ramp.
 | M4 Obby | Obby world 1 with checkpoints | 20 stages clearable with mid tier jets | Done Dec 1. Signed off by Brian |
 | M5 Social | Leaderboards, replays, launcher record signs | Other players can watch your best run | Done Dec 1. Signed off by Brian with replays of your own runs, global leaderboards, and launcher record signs. Watching other players' runs and callout banners were dropped |
 | M6 Rebirth | Rebirth flow, rebirth cars, obby world 2 | A full rebirth cycle works end to end | Built: rebirth, pay multiplier, rebirth cars, trails, nameplate, and rebirth board. Done Dec 2. Signed off by Brian after a scripted full cycle (rebirths 1 to 5, one button fix) and the rebirth chip. Obby world 2 waits until later |
-| M7 Launch | Polish, icon, thumbnails, mobile testing | Public release | Not started. Blockers listed in the Nov 1 release audit |
+| M7 Launch | Polish, icon, thumbnails, mobile testing | Public release | Public, open to all ages by Dec 2. Icon and thumbnails done. Release fixes Dec 2 (filtered :global, admins by UserId, failed load and leave save). Phone layout pass started Dec 3 |
 
 ### Built outside the milestones
 

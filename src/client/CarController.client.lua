@@ -45,6 +45,7 @@
 -- the server wrote on the car, never from Tuning.StarterCar directly.
 
 local CollectionService = game:GetService("CollectionService")
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -1089,6 +1090,8 @@ local function enter(r: Rig)
 	if defaultControls then
 		defaultControls:Disable()
 	end
+	-- Roblox's thumbstick and jump button would sit under our touch buttons.
+	GuiService.TouchControlsEnabled = false
 	-- Disable jumping while driving so Space is free for exit.
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -1124,6 +1127,7 @@ local function leave()
 	if defaultControls then
 		defaultControls:Enable()
 	end
+	GuiService.TouchControlsEnabled = true
 	TouchControls.setVisible(false)
 	Hud.setVisible(false)
 	hudHidden = false
@@ -1276,13 +1280,32 @@ if player.Character then
 end
 
 task.spawn(function()
-	local playerScripts = player:WaitForChild("PlayerScripts")
-	local module = playerScripts:WaitForChild("PlayerModule", PLAYER_MODULE_WAIT)
+	-- Roblox puts the default PlayerModule in StarterPlayer in newer places,
+	-- and in PlayerScripts in older ones.
+	local module = game:GetService("StarterPlayer"):FindFirstChild("PlayerModule")
+	if not module then
+		module = player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule", PLAYER_MODULE_WAIT)
+	end
 	if not (module and module:IsA("ModuleScript")) then
-		warn("CarController: no PlayerModule in PlayerScripts; default controls stay on")
+		warn("CarController: no PlayerModule found; default controls stay on")
 		return
 	end
-	defaultControls = (require(module) :: any):GetControls()
+	local api = require(module) :: any
+	if api.ControlModule then
+		-- The newer module reads ControlModule.Enabled every frame in place of
+		-- GetControls():Disable().
+		local flags = api.ControlModule
+		defaultControls = {
+			Disable = function()
+				flags.Enabled = false
+			end,
+			Enable = function()
+				flags.Enabled = true
+			end,
+		}
+	else
+		defaultControls = api:GetControls()
+	end
 	if rig then
 		defaultControls:Disable()
 	end

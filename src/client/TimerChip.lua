@@ -30,7 +30,8 @@ local HEIGHT = 30
 local stack: Frame? = nil
 
 -- The column the chips sit in: left edge, a third of the way down, under
--- the chat and above the phone's touch buttons.
+-- the chat. On the phone layout it starts at the top instead, clear of the
+-- roll buttons; phones keep chat in the top bar.
 local function column(): Frame
 	if stack then
 		return stack
@@ -41,7 +42,9 @@ local function column(): Frame
 	local frame = Instance.new("Frame")
 	frame.Name = "Stack"
 	frame.BackgroundTransparency = 1
-	frame.Position = UDim2.new(0, 12, 0.3, 0)
+	UiStyle.onLayout(function(compact: boolean)
+		frame.Position = if compact then UDim2.fromOffset(12, 8) else UDim2.new(0, 12, 0.3, 0)
+	end)
 	frame.AutomaticSize = Enum.AutomaticSize.XY
 	frame.Parent = gui
 	local list = Instance.new("UIListLayout")

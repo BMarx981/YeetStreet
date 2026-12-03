@@ -143,7 +143,11 @@ local function build()
 	blurb.Text = "Claim once a day. Miss a day and you start over at day 1."
 	blurb.TextWrapped = true
 	blurb.TextXAlignment = Enum.TextXAlignment.Center
-	blurb.LayoutOrder = 2
+	-- Under the calendar on the phone layout, so a full row of days shows
+	-- above CLAIM.
+	UiStyle.onLayout(function(compact: boolean)
+		blurb.LayoutOrder = if compact then 5 else 2
+	end)
 	blurb.Size = UDim2.new(1, -12, 0, 20)
 
 	local rows = math.ceil(DAYS / COLUMNS)

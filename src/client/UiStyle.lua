@@ -8,7 +8,9 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
+local Layout = require(ReplicatedStorage.Layout)
 local Tuning = require(ReplicatedStorage.Tuning)
 
 local UiStyle = {}
@@ -466,6 +468,20 @@ function UiStyle.counter(label: TextLabel, format: (number) -> string): (number,
 	end
 end
 
+-- Every panel UiStyle.panel made, for UiStyle.panelOpen.
+local panels: { GuiObject } = {}
+
+-- Whether any menu panel is on screen.
+function UiStyle.panelOpen(): boolean
+	for _, panel in panels do
+		local gui = panel:FindFirstAncestorWhichIsA("ScreenGui")
+		if panel.Visible and gui and gui.Enabled then
+			return true
+		end
+	end
+	return false
+end
+
 -- A hidden menu panel with its title, a red X to close it, and the stripe
 -- band. Content goes from UiStyle.HeaderHeight down.
 function UiStyle.panel(parent: Instance, title: string, maxSize: Vector2): (Frame, TextButton)
@@ -473,11 +489,15 @@ function UiStyle.panel(parent: Instance, title: string, maxSize: Vector2): (Fram
 	panel.Name = "Panel"
 	panel.AnchorPoint = Vector2.new(0.5, 0.5)
 	panel.Position = UDim2.fromScale(0.5, 0.5)
-	panel.Size = UDim2.fromScale(0.9, 0.85)
+	-- Taller on the phone layout, where the screen is short.
+	UiStyle.onLayout(function(compact: boolean)
+		panel.Size = UDim2.fromScale(0.9, if compact then 0.96 else 0.85)
+	end)
 	panel.BackgroundColor3 = UiStyle.Asphalt
 	panel.Active = true
 	panel.Visible = false
 	panel.Parent = parent
+	table.insert(panels, panel)
 	UiStyle.corner(panel, 14)
 	UiStyle.stroke(panel, 4, UiStyle.Ink, true)
 	local limit = Instance.new("UISizeConstraint")
@@ -507,6 +527,26 @@ function UiStyle.panel(parent: Instance, title: string, maxSize: Vector2): (Fram
 	band.Position = UDim2.fromOffset(0, 44)
 
 	return panel, close
+end
+
+-- Whether this screen uses the phone layout (Layout.compact).
+function UiStyle.compact(): boolean
+	local camera = workspace.CurrentCamera
+	return Layout.compact(UserInputService.TouchEnabled, camera.ViewportSize.Y, Tuning.Layout)
+end
+
+-- Calls `place` with UiStyle.compact() now, and again whenever that changes
+-- as the window is resized.
+function UiStyle.onLayout(place: (compact: boolean) -> ())
+	local last = UiStyle.compact()
+	place(last)
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+		local now = UiStyle.compact()
+		if now ~= last then
+			last = now
+			place(now)
+		end
+	end)
 end
 
 return UiStyle

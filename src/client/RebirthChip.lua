@@ -8,13 +8,18 @@
 -- Reads the Cash, CarsOwned, and Rebirths attributes Garage sets; a new
 -- rebirth starts it over, undismissed. What a tap does is up to its owner
 -- (GarageMenu), which can show a refused rebirth's reason on the chip.
+-- On the phone layout (UiStyle.compact) the touch buttons fill the right
+-- side, so a smaller chip sits top middle, and it hides while a menu or the
+-- run card is up.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Rebirth = require(ReplicatedStorage.Rebirth)
 local Tuning = require(ReplicatedStorage.Tuning)
+local Hud = require(script.Parent.Hud)
 local UiStyle = require(script.Parent.UiStyle)
 
 local RebirthChip = {}
@@ -53,11 +58,11 @@ function RebirthChip.new(parent: Instance, onTap: (problem: (string) -> ()) -> (
 
 	local holder = Instance.new("Frame")
 	holder.Name = "Chip"
-	holder.AnchorPoint = Vector2.new(1, 0.5)
-	holder.Position = UDim2.new(1, -16, C.Height, 0)
 	holder.Size = UDim2.fromOffset(C.Width, HEIGHT)
 	holder.BackgroundTransparency = 1
 	holder.Parent = gui
+	local scale = Instance.new("UIScale")
+	scale.Parent = holder
 
 	-- The progress chip.
 	local progress = Instance.new("Frame")
@@ -133,13 +138,26 @@ function RebirthChip.new(parent: Instance, onTap: (problem: (string) -> ()) -> (
 	pay.TextXAlignment = Enum.TextXAlignment.Center
 
 	local problemLine = UiStyle.text("Problem", holder, 15, true)
-	problemLine.AnchorPoint = Vector2.new(1, 0)
-	problemLine.Position = UDim2.new(1, 0, 1, 6)
 	problemLine.Size = UDim2.new(1, 40, 0, 36) -- room for two lines
-	problemLine.TextXAlignment = Enum.TextXAlignment.Right
 	problemLine.TextYAlignment = Enum.TextYAlignment.Top
 	problemLine.TextWrapped = true
 	problemLine.Visible = false
+
+	-- On the right on computers, top middle on the phone layout, with the
+	-- problem line under it lined up the same way.
+	UiStyle.onLayout(function(compact: boolean)
+		holder.AnchorPoint = if compact then Vector2.new(0.5, 0) else Vector2.new(1, 0.5)
+		holder.Position = if compact then UDim2.new(0.5, 0, 0, C.CompactTop) else UDim2.new(1, -16, C.Height, 0)
+		scale.Scale = if compact then C.CompactScale else 1
+		problemLine.AnchorPoint = if compact then Vector2.new(0.5, 0) else Vector2.new(1, 0)
+		problemLine.Position = if compact then UDim2.new(0.5, 0, 1, 6) else UDim2.new(1, 0, 1, 6)
+		problemLine.TextXAlignment = if compact then Enum.TextXAlignment.Center else Enum.TextXAlignment.Right
+	end)
+
+	-- On the phone layout, menus and the run card show where the chip sits.
+	RunService.Heartbeat:Connect(function()
+		holder.Visible = not (UiStyle.compact() and (UiStyle.panelOpen() or Hud.cardShowing()))
+	end)
 
 	local dismissed = false
 	local shown: Rebirth.ChipState = "Hidden"
