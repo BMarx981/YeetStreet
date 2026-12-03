@@ -22,6 +22,7 @@ end
 
 local Lighting = game:GetService("Lighting")
 local MessagingService = game:GetService("MessagingService")
+local TextService = game:GetService("TextService")
 local TELEMETRY_TOPIC = "AdminCommands_Global"
 
 -- Commands that should be broadcast to all servers
@@ -533,8 +534,28 @@ local COMMANDS = {
 			return "Usage: :global <text>"
 		end
 
-		local senderName = adminPlayer and adminPlayer.Name or "Admin"
-		return "[Global] " .. senderName .. ": " .. messageText, senderName, messageText
+		-- Other servers get the filtered text in the broadcast instead (see the
+		-- MessagingService handler), so this runs only for the sender.
+		if not adminPlayer then
+			return nil
+		end
+
+		-- Everyone sees this text, so it goes through Roblox's filter for all
+		-- ages first. The filter needs the sender on this server, so it runs
+		-- here, and only the filtered text is sent on. If it fails, nothing is
+		-- shown; the filter retries on its own.
+		local filtered, filteredText = pcall(function()
+			local result =
+				TextService:FilterStringAsync(messageText, adminPlayer.UserId, Enum.TextFilterContext.PublicChat)
+			return result:GetNonChatStringForBroadcastAsync()
+		end)
+		if not filtered or typeof(filteredText) ~= "string" or filteredText == "" then
+			warn("AdminCommands: couldn't filter a :global message: " .. tostring(filteredText))
+			return "Couldn't filter that message, nothing was sent."
+		end
+
+		local senderName = adminPlayer.Name
+		return "[Global] " .. senderName .. ": " .. filteredText, senderName, filteredText
 	end,
 
 	frog = function(adminPlayer, args)
@@ -932,13 +953,16 @@ local function processCommand(player, message)
 		local result, senderName, actualMessage = commandFunc(player, args or "")
 
 		-- If this command should affect all servers, broadcast it via MessagingService
-		if GLOBAL_COMMANDS[commandName] then
+		-- A global message is sent only once it passed the filter (senderName is
+		-- set then), and without its unfiltered args.
+		local sendGlobal = commandName ~= "global" or senderName ~= nil
+		if GLOBAL_COMMANDS[commandName] and sendGlobal then
 			local broadcastData = {
 				commandName = commandName,
-				args = args or "",
+				args = if commandName == "global" then "" else args or "",
 			}
 			-- For global messages, include the sender's name so other servers know who sent it
-			if commandName == "global" and senderName then
+			if commandName == "global" then
 				broadcastData.senderName = senderName
 				broadcastData.messageText = actualMessage
 			end
