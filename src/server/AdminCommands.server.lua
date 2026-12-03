@@ -1,11 +1,12 @@
 local Players = game:GetService("Players")
 
--- Only these usernames have admin access. Lowercase; lookups lowercase the
--- name, since Roblox names ignore case.
-local ADMINS = {
-	["bananadad981"] = true,
-	["bannanaman0175"] = true,
-}
+-- Only these players have admin access, by UserId (Tuning.AdminIds), which
+-- stays the same when a player changes their name. :promote adds to it for
+-- this server only.
+local ADMINS = {}
+for _, id in require(game:GetService("ReplicatedStorage").Tuning).AdminIds do
+	ADMINS[id] = true
+end
 
 local PREFIX = ":"
 
@@ -18,6 +19,17 @@ local function findPlayer(query)
 		end
 	end
 	return nil
+end
+
+-- The player a command names. On the admin's own server, by partial name.
+-- On another server (a broadcast, with no adminPlayer), only "#<UserId>",
+-- which the admin's server looked up (broadcastArgs).
+local function findTarget(adminPlayer, query)
+	if adminPlayer then
+		return findPlayer(query)
+	end
+	local userId = tonumber(string.match(query, "^#(%d+)$"))
+	return if userId then Players:GetPlayerByUserId(userId) else nil
 end
 
 local Lighting = game:GetService("Lighting")
@@ -341,13 +353,13 @@ local COMMANDS = {
 			return "Usage: :kick <playerName>"
 		end
 
-		local target = findPlayer(targetName)
+		local target = findTarget(adminPlayer, targetName)
 		if not target then
 			-- Player not on this server; the MessagingService broadcast will kick them on their server
 			return "Kick command broadcast to all servers for: " .. targetName
 		end
 
-		if ADMINS[string.lower(target.Name)] then
+		if ADMINS[target.UserId] then
 			return "You cannot kick another admin."
 		end
 
@@ -381,7 +393,7 @@ local COMMANDS = {
 			return "Took up to " .. -amount .. " cash from all players."
 		end
 
-		local target = findPlayer(targetName)
+		local target = findTarget(adminPlayer, targetName)
 		if not target then
 			return "Player not found: " .. targetName
 		end
@@ -801,11 +813,11 @@ local COMMANDS = {
 			return "Player not found: " .. targetName
 		end
 
-		if ADMINS[string.lower(target.Name)] then
+		if ADMINS[target.UserId] then
 			return target.Name .. " is already an admin."
 		end
 
-		ADMINS[string.lower(target.Name)] = true
+		ADMINS[target.UserId] = true
 		-- Notify the promoted player's client to activate the admin command bar
 		adminFeedbackEvent:FireClient(target, "__PROMOTED__")
 		return target.Name .. " has been promoted to admin."
@@ -934,9 +946,36 @@ local COMMANDS = {
 -- (ReplicatedStorage events, activeWeathers, applyWeathers, and notifyWeather
 --  are declared above, before the COMMANDS table)
 
+-- Commands that name one player. Other servers find their target only by
+-- UserId (findTarget), so a partial name never picks a stranger there.
+local TARGETED = { kick = true, money = true }
+
+-- The args to send other servers for this command, or nil to send nothing,
+-- and a line for the admin in place of the command's own when the target
+-- isn't on this server. A target found here was already handled here. One
+-- elsewhere must be named by full username, which is looked up to a UserId.
+local function broadcastArgs(commandName, args)
+	if not TARGETED[commandName] then
+		return args, nil
+	end
+	local name, rest = string.match(args, "^(%S+)%s*(.*)$")
+	if not name or string.lower(name) == "all" then
+		return args, nil
+	end
+	if findPlayer(name) then
+		return nil, nil
+	end
+	local ok, userId = pcall(Players.GetUserIdFromNameAsync, Players, name)
+	if not ok or not userId then
+		return nil, "No player named " .. name .. ". For other servers, use their full username."
+	end
+	local sent = "#" .. userId .. (if rest ~= "" then " " .. rest else "")
+	return sent, name .. " isn't on this server, so :" .. commandName .. " was sent to the other servers."
+end
+
 local function processCommand(player, message)
 	-- Only admins can use commands
-	if not ADMINS[string.lower(player.Name)] then
+	if not ADMINS[player.UserId] then
 		return
 	end
 
@@ -950,16 +989,21 @@ local function processCommand(player, message)
 
 	local commandFunc = COMMANDS[commandName]
 	if commandFunc then
+		-- Worked out before the command runs, since a kick removes its target.
+		local sendArgs, sendNote = broadcastArgs(commandName, args or "")
 		local result, senderName, actualMessage = commandFunc(player, args or "")
+		if sendNote then
+			result = sendNote
+		end
 
 		-- If this command should affect all servers, broadcast it via MessagingService
 		-- A global message is sent only once it passed the filter (senderName is
 		-- set then), and without its unfiltered args.
 		local sendGlobal = commandName ~= "global" or senderName ~= nil
-		if GLOBAL_COMMANDS[commandName] and sendGlobal then
+		if GLOBAL_COMMANDS[commandName] and sendGlobal and sendArgs then
 			local broadcastData = {
 				commandName = commandName,
-				args = if commandName == "global" then "" else args or "",
+				args = if commandName == "global" then "" else sendArgs,
 			}
 			-- For global messages, include the sender's name so other servers know who sent it
 			if commandName == "global" then

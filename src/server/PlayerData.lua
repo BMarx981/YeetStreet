@@ -8,9 +8,11 @@
 -- when the server shuts down. Loaded data goes through Economy.reconcile, so
 -- the rest of the game always sees a valid state.
 --
--- If the DataStore can't be reached (in Studio without API access, or an
--- outage), the player plays on fresh data that is never saved, so a failed
--- load can't overwrite real progress. Output says so.
+-- If a live game can't load a player's record (an outage), the player is
+-- sent back with a message to rejoin, rather than playing on progress that
+-- would be lost. In Studio (no API access, say) they play on fresh data that
+-- is never saved, so a failed load can't overwrite real progress. Output says
+-- so. The leave save is tried Tuning.Save.LeaveSaveAttempts times.
 --
 -- Other scripts read with PlayerData.get or wait with PlayerData.waitFor, and
 -- change data with PlayerData.update.
@@ -84,6 +86,9 @@ local sessionId = HttpService:GenerateGUID(false)
 local sessions: { [Player]: Session } = {}
 local loaded = Instance.new("BindableEvent")
 local pendingSaves = 0
+
+-- What a player sees when a live game couldn't load their record.
+local LOAD_FAILED = "Yeet Street couldn't load your save, so it's safe and unchanged. Please rejoin."
 
 -- Players whose leave save is still running, so waitFor stops waiting on them.
 local leaving: { [Player]: boolean } = {}
@@ -185,14 +190,24 @@ local function save(player: Player, session: Session, release: boolean): boolean
 		return false
 	end
 	pendingSaves += 1
+	-- The last write a player gets is retried, since nothing comes after it.
+	local attempts = if release then S.LeaveSaveAttempts else 1
 	local problem: string? = nil
-	local ok, err = pcall(function()
-		store:UpdateAsync(key(player), function(stored: any): SaveRecord.Record?
-			local record, reason = SaveRecord.write(stored, sessionId, os.time(), session.data, release)
-			problem = reason
-			return record
+	local ok, err = false, nil
+	for attempt = 1, attempts do
+		ok, err = pcall(function()
+			store:UpdateAsync(key(player), function(stored: any): SaveRecord.Record?
+				local record, reason = SaveRecord.write(stored, sessionId, os.time(), session.data, release)
+				problem = reason
+				return record
+			end)
 		end)
-	end)
+		if ok then
+			break
+		elseif attempt < attempts then
+			task.wait(S.LeaveSaveRetryGap)
+		end
+	end
 	pendingSaves -= 1
 	if not ok then
 		warn(`PlayerData: save failed for {player.Name} ({err})`)
@@ -221,6 +236,10 @@ local function onPlayerAdded(player: Player)
 	}
 	if not player.Parent or leaving[player] then
 		save(player, session, true)
+		return
+	end
+	if not claimed and not RunService:IsStudio() then
+		player:Kick(LOAD_FAILED)
 		return
 	end
 	sessions[player] = session

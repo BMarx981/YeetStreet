@@ -26,11 +26,11 @@ local WEATHER_ICONS = {
 	bonerain = { icon = "🦴", label = "Bone Rain", color = Color3.fromRGB(230, 210, 160) },
 }
 
--- Usernames in lowercase; lookups lowercase the name, since Roblox names ignore case.
-local ADMINS = {
-	["bananadad981"] = true,
-	["bannanaman0175"] = true,
-}
+-- Admins by UserId, the same list the server checks (Tuning.AdminIds).
+local ADMINS = {}
+for _, id in require(ReplicatedStorage.Tuning).AdminIds do
+	ADMINS[id] = true
+end
 
 -- ===== GLOBAL MESSAGE DISPLAY (visible to ALL players) =====
 local playerGui = player:WaitForChild("PlayerGui")
@@ -489,7 +489,7 @@ adminFeedbackEvent.OnClientEvent:Connect(function(message)
 	end
 
 	-- ===== ADMIN FEEDBACK (only for admins) =====
-	if not ADMINS[string.lower(player.Name)] then
+	if not ADMINS[player.UserId] then
 		return
 	end
 
@@ -613,14 +613,14 @@ local function setupAdminBar()
 end
 
 -- Set up admin bar immediately for existing admins
-if ADMINS[string.lower(player.Name)] then
+if ADMINS[player.UserId] then
 	setupAdminBar()
 end
 
 -- Listen for runtime promotion from the server
 adminFeedbackEvent.OnClientEvent:Connect(function(message)
 	if message == "__PROMOTED__" then
-		ADMINS[string.lower(player.Name)] = true
+		ADMINS[player.UserId] = true
 		setupAdminBar()
 	end
 end)

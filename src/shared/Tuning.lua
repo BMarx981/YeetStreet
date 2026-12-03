@@ -663,6 +663,10 @@ Tuning.Save = {
 	-- it) retries this many times, this far apart, then takes the lock anyway.
 	LoadAttempts = 5,
 	LoadRetryGap = 6,
+	-- A failed leave save (the last write a player gets) is tried this many
+	-- times, this far apart. All of them fit in a shutdown's 30 seconds.
+	LeaveSaveAttempts = 3,
+	LeaveSaveRetryGap = 3,
 	-- Robux receipt ids each player's data remembers (Purchases), so a
 	-- receipt Roblox sends again never grants twice.
 	KeepReceipts = 50,
@@ -4912,5 +4916,9 @@ Tuning.Tornado = {
 	-- in, elbows bent Bend give or take BendSwing, each at its own Rates.
 	Flail = { Raise = 2.8, Swing = 0.6, Side = 0.5, Out = 0.35, Bend = 0.7, BendSwing = 0.6, Rates = { 7, 11 } },
 }
+
+-- Players with admin commands (AdminCommands), by UserId, since a player can
+-- change their name: Bananadad981 and bannanaman0175.
+Tuning.AdminIds = { 9569197820, 8921665256 }
 
 return Tuning
