@@ -17,7 +17,9 @@
 -- The clip's flips say when the jets burned (JetsBurning), the brake lights
 -- glowed (Braking), lava set the car on fire (Burning), a tornado carried
 -- it (Riding, while its Tornado attribute is set), and the car wrecked
--- (Wrecked, from ReplicatedStorage.CarWrecked naming this car).
+-- (Wrecked, from ReplicatedStorage.CarWrecked naming this car). Its bursts
+-- say when and how hard the car hit the edge glass (burst, from
+-- CarController).
 -- The attributes are copied as they change rather than read at the cut, since
 -- by then a wrecked car is gone. It also carries the server's time at the
 -- start of the clip and what ReplayWorld recorded over it, so the world can
@@ -136,6 +138,12 @@ function ReplayRecorder.stop()
 		connection:Disconnect()
 	end
 	table.clear(connections)
+end
+
+-- Notes that the car just hit the edge glass `strength` hard, for the
+-- replay's forcefield burst (ForcefieldBurst).
+function ReplayRecorder.burst(strength: number)
+	ReplayTape.burst(tape, os.clock(), strength)
 end
 
 -- Records this physics step. `flying` is whether the car is in the air or on

@@ -828,6 +828,7 @@ local function step(r: Rig, dt: number)
 	if reading.glassHit and now - glassBurstAt >= Tuning.TestPark.Glass.Burst.Cooldown then
 		glassBurstAt = now
 		ForcefieldBurst.at(cf.Position, reading.impact.Magnitude)
+		ReplayRecorder.burst(reading.impact.Magnitude)
 	end
 
 	local RT = Tuning.Righting

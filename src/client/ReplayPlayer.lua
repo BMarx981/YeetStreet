@@ -48,7 +48,9 @@
 -- While it plays, the world is drawn at the replay's moment (ReplayWorld):
 -- things on the server's clock, like the trains, and recorded creatures.
 -- The ghost has its engine, jets, and wreck crunch (ReplaySounds), and the
--- real car's sounds fade out with it hidden (CarSounds.hideOwn).
+-- real car's sounds fade out with it hidden (CarSounds.hideOwn). Where the
+-- car hit the edge glass (the clip's bursts), the red forcefield bursts
+-- again as the replay plays over the hit (ForcefieldBurst).
 --
 -- With streaming on, this client only has the map near the real car, so as
 -- a replay starts it asks for the map along the ghost's path, every
@@ -86,6 +88,7 @@ local BrakeLights = require(script.Parent.BrakeLights)
 local CarPreview = require(script.Parent.CarPreview)
 local CarTrail = require(script.Parent.CarTrail)
 local Flail = require(script.Parent.Flail)
+local ForcefieldBurst = require(script.Parent.ForcefieldBurst)
 local CarSounds = require(script.Parent.CarSounds)
 local JetFlames = require(script.Parent.JetFlames)
 local LimitedLooks = require(script.Parent.LimitedLooks)
@@ -196,6 +199,7 @@ type Playing = {
 	dimmed: { Light }, -- the real car's lights that were on, like its underglow
 	clock: ReplayClock.Clock,
 	arms: { DriverArm }, -- the driver's, if it has arms to flail
+	shown: number, -- the clip time last shown, for the glass bursts
 }
 
 local playing: Playing? = nil
@@ -859,6 +863,12 @@ local function show(now: Playing, dt: number)
 	local behind = poseAt(now.replay.clip, time - SPEED_SPAN).Position
 	local speed = (ahead - behind):Dot(pose.LookVector) / (2 * SPEED_SPAN)
 	ReplaySounds.show(now.sounds, now.replay.clip, now.clock, pose, speed, dt)
+	for _, burst in now.replay.clip.bursts do
+		if ReplayClock.passed(now.clock, now.shown, burst.t, dt) then
+			ForcefieldBurst.at(poseAt(now.replay.clip, burst.t).Position, burst.strength)
+		end
+	end
+	now.shown = time
 	ReplayCamera.update(pose.Position, dt)
 	if workspace.StreamingEnabled and os.clock() - now.streamed >= R.StreamRefresh then
 		now.streamed = os.clock()
@@ -971,6 +981,7 @@ function ReplayPlayer.play(replay: ReplayRecorder.Replay, car: Model?, character
 		dimmed = dimmed,
 		clock = ReplayClock.new(replay.clip.duration),
 		arms = arms,
+		shown = 0,
 	}
 	playing = now
 	CarSounds.hideOwn(true)

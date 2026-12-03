@@ -186,6 +186,28 @@ Check.test("the tape forgets breaks older than MaxLength", function()
 	Check.eq(#tape.marks, 0, "marks")
 end)
 
+Check.test("a clip keeps its glass bursts with their strength, timed from its start", function()
+	local tape = filled(0, 10, 0.5)
+	ReplayTape.burst(tape, 1, 40)
+	ReplayTape.burst(tape, 3, 90)
+	ReplayTape.burst(tape, 9, 120)
+	local clip = ReplayTape.cut(tape, 2, 8)
+	assert(clip, "clip")
+	Check.eq(#clip.bursts, 1, "only the burst inside the clip")
+	Check.near(clip.bursts[1].t, 1, "from the clip's start")
+	Check.near(clip.bursts[1].strength, 90, "strength")
+end)
+
+Check.test("the tape forgets bursts older than MaxLength", function()
+	local tape = ReplayTape.new()
+	ReplayTape.record(tape, 0, 0, TUNING)
+	ReplayTape.burst(tape, 0, 50)
+	for t = 1, 30 do
+		ReplayTape.record(tape, t, t, TUNING)
+	end
+	Check.eq(#tape.bursts, 0, "bursts")
+end)
+
 Check.test("lit follows a switch on and off through the clip", function()
 	local tape = filled(0, 10, 0.5)
 	ReplayTape.flip(tape, 2.5, "JetsBurning", true)

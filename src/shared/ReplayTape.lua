@@ -4,8 +4,9 @@
 -- see InputAxes.
 --
 -- The tape keeps one pose per step (record) and a mark for every part that
--- breaks off (mark), and when a switch such as the jets turns on or off
--- (flip), forgetting anything older than MaxLength. When a run is
+-- breaks off (mark) or hit on the edge glass (burst), and when a switch
+-- such as the jets turns on or off (flip), forgetting anything older than
+-- MaxLength. When a run is
 -- over, window says which stretch of the tape shows it, and cut copies that
 -- stretch into a clip whose time starts at zero, so the tape can record on.
 --
@@ -39,6 +40,12 @@ export type Mark = {
 	slot: string, -- the CarDesign slot a part broke off
 }
 
+-- The car hitting the edge glass, setting off a forcefield burst there.
+export type Burst = {
+	t: number,
+	strength: number, -- how hard it hit (CarSensor's impact)
+}
+
 -- A named switch on the car, such as its jets, turning on or off.
 export type Flip = {
 	t: number,
@@ -57,6 +64,7 @@ export type Window = {
 export type Tape<P> = {
 	frames: { Frame<P> },
 	marks: { Mark },
+	bursts: { Burst },
 	flips: { Flip },
 	liftoff: number?, -- when the flight under way lifted off, nil on the ground
 	waiting: Window?,
@@ -65,6 +73,7 @@ export type Tape<P> = {
 export type Clip<P> = {
 	frames: { Frame<P> }, -- at least two, the first at t = 0
 	marks: { Mark },
+	bursts: { Burst },
 	flips: { Flip }, -- a switch on at the start has a flip at t = 0
 	duration: number,
 	start: number, -- the tape time of its first frame
@@ -75,7 +84,7 @@ export type Clip<P> = {
 local TRIM_SLACK = 1
 
 function ReplayTape.new<P>(): Tape<P>
-	return { frames = {}, marks = {}, flips = {} }
+	return { frames = {}, marks = {}, bursts = {}, flips = {} }
 end
 
 -- Adds the pose at time `t`, which is after every time recorded before.
@@ -98,6 +107,13 @@ function ReplayTape.record<P>(tape: Tape<P>, t: number, pose: P, tuning: Tuning)
 		end
 	end
 	tape.marks = marks
+	local bursts = {}
+	for _, burst in tape.bursts do
+		if burst.t >= oldest then
+			table.insert(bursts, burst)
+		end
+	end
+	tape.bursts = bursts
 	-- A switch flipped on before then and still on keeps its flip, so a
 	-- later clip knows it was on.
 	local last: { [string]: Flip } = {}
@@ -120,6 +136,11 @@ end
 -- Notes that a part broke off `slot` at time `t`.
 function ReplayTape.mark<P>(tape: Tape<P>, t: number, slot: string)
 	table.insert(tape.marks, { t = t, slot = slot })
+end
+
+-- Notes that the car hit the edge glass `strength` hard at time `t`.
+function ReplayTape.burst<P>(tape: Tape<P>, t: number, strength: number)
+	table.insert(tape.bursts, { t = t, strength = strength })
 end
 
 -- Notes that the switch `name`, such as the jets, turned on or off at time
@@ -159,6 +180,12 @@ function ReplayTape.cut<P>(tape: Tape<P>, from: number, to: number): Clip<P>?
 			table.insert(marks, { t = mark.t - zero, slot = mark.slot })
 		end
 	end
+	local bursts: { Burst } = {}
+	for _, burst in tape.bursts do
+		if burst.t >= from and burst.t <= to then
+			table.insert(bursts, { t = burst.t - zero, strength = burst.strength })
+		end
+	end
 	local before: { [string]: boolean } = {}
 	local flips: { Flip } = {}
 	for _, flip in tape.flips do
@@ -173,7 +200,14 @@ function ReplayTape.cut<P>(tape: Tape<P>, from: number, to: number): Clip<P>?
 			table.insert(flips, 1, { t = 0, name = name, on = true })
 		end
 	end
-	return { frames = shifted, marks = marks, flips = flips, duration = shifted[#shifted].t, start = zero }
+	return {
+		frames = shifted,
+		marks = marks,
+		bursts = bursts,
+		flips = flips,
+		duration = shifted[#shifted].t,
+		start = zero,
+	}
 end
 
 -- The poses just before and after `t` in the clip, and how far between them
