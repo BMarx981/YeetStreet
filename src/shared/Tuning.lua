@@ -4965,6 +4965,20 @@ Tuning.Wading = {
 	},
 }
 
+-- The lagoon's sounds on each client (LagoonFx, LagoonWater), from Pro Sound
+-- Effects in the Creator Store. A splash plays where a car goes in, louder
+-- the bigger it is, heard out to Hearing studs. Jungle loops while the
+-- camera is in the lagoon, and Underwater while it is under the water, each
+-- fading in or out over Fade seconds; under the water the jungle drops to
+-- UnderJungle of its volume.
+Tuning.LagoonSounds = {
+	Splash = { Id = "rbxassetid://9120585252", Volume = 0.8, Pitch = 1, Hearing = 250 },
+	Jungle = { Id = "rbxassetid://9113048424", Volume = 0.35 },
+	Underwater = { Id = "rbxassetid://9112889917", Volume = 0.5 },
+	Fade = 1.5,
+	UnderJungle = 0.2,
+}
+
 -- The first-session tutorial (Tutorial, TutorialHints). One prompt shows at a
 -- time, naming the player's own controls. The arrow floats Arrow.Height above
 -- the start of the hub ramp while the player should head for it.

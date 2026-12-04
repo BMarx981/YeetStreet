@@ -213,6 +213,8 @@ type Playing = {
 	arms: { DriverArm }, -- the driver's, if it has arms to flail
 	shown: number, -- the clip time last shown, for the glass bursts
 	soaked: number, -- how far in the lagoon's water the ghost was last shown (Wading.share)
+	at: Vector3, -- where the ghost was last shown, and how fast it went
+	moving: number,
 	wake: LagoonFx.Trail?, -- its spray and bubbles, once it has been in the water
 }
 
@@ -917,7 +919,9 @@ local function show(now: Playing, dt: number)
 			ForcefieldBurst.at(poseAt(now.replay.clip, burst.t).Position, burst.strength)
 		end
 	end
-	showWater(now, pose.Position, (ahead - behind) / (2 * SPEED_SPAN), time)
+	local velocity = (ahead - behind) / (2 * SPEED_SPAN)
+	showWater(now, pose.Position, velocity, time)
+	now.at, now.moving = pose.Position, if now.clock.paused then 0 else velocity.Magnitude
 	now.shown = time
 	ReplayCamera.update(pose.Position, dt)
 	if workspace.StreamingEnabled and os.clock() - now.streamed >= R.StreamRefresh then
@@ -936,6 +940,16 @@ end
 function ReplayPlayer.clock(): ReplayClock.Clock?
 	local now = playing
 	return if now then now.clock else nil
+end
+
+-- Where the ghost is and how fast it goes (0 paused), nil if no replay is
+-- playing, so plants rustle as it passes (BushRustle).
+function ReplayPlayer.ghost(): (Vector3?, number)
+	local now = playing
+	if not now then
+		return nil, 0
+	end
+	return now.at, now.moving
 end
 
 -- The replay playing, nil if none.
@@ -1036,6 +1050,8 @@ function ReplayPlayer.play(replay: ReplayRecorder.Replay, car: Model?, character
 		arms = arms,
 		shown = 0,
 		soaked = 0,
+		at = Vector3.zero,
+		moving = 0,
 	}
 	playing = now
 	CarSounds.hideOwn(true)

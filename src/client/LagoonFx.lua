@@ -5,7 +5,7 @@
 -- trailing off one all the way under. LagoonWater draws them for every real
 -- car, and ReplayPlayer for a replay's ghost. Particles are drawn on each
 -- client, so they are made here. How big and how many come from Wading and
--- Tuning.Wading.
+-- Tuning.Wading. A splash also plays its sound there (Tuning.LagoonSounds).
 
 local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -15,12 +15,13 @@ local Tuning = require(ReplicatedStorage.Tuning)
 local LagoonFx = {}
 
 local W = Tuning.Wading
+local SPLASH_SOUND = Tuning.LagoonSounds.Splash
 
 local DROP_COLOR = ColorSequence.new(Color3.fromRGB(175, 205, 185), Color3.fromRGB(95, 135, 110))
 local MIST_COLOR = ColorSequence.new(Color3.fromRGB(215, 230, 220))
 local BUBBLE_COLOR = ColorSequence.new(Color3.fromRGB(220, 240, 235))
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
-local SPLASH_LIFE = 3 -- seconds before a splash's emitters go, past the last drop
+local SPLASH_LIFE = 4 -- seconds before a splash's emitters and sound go, past the last drop
 
 -- Where a car's spray and bubbles come from, which follows it.
 export type Trail = {
@@ -85,6 +86,14 @@ function LagoonFx.splash(position: Vector3, strength: number)
 	mist.Parent = anchor
 	burst:Emit(math.max(1, math.round(W.Splash.Drops * strength)))
 	mist:Emit(math.max(1, math.round(W.Splash.Mist * strength)))
+	local sound = Instance.new("Sound")
+	sound.SoundId = SPLASH_SOUND.Id
+	sound.Volume = SPLASH_SOUND.Volume * (0.4 + 0.6 * strength)
+	sound.PlaybackSpeed = SPLASH_SOUND.Pitch * (1.15 - 0.3 * strength)
+	sound.RollOffMode = Enum.RollOffMode.Linear
+	sound.RollOffMaxDistance = SPLASH_SOUND.Hearing
+	sound.Parent = anchor
+	sound:Play()
 	Debris:AddItem(anchor, SPLASH_LIFE)
 end
 

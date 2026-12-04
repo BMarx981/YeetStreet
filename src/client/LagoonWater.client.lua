@@ -9,12 +9,15 @@
 --
 -- With the camera under the water, the screen turns murky green and
 -- blurred (Tuning.Wading.Under) and car sounds are muffled
--- (CarSounds.muffle), in a replay too.
+-- (CarSounds.muffle), in a replay too. The jungle's sound loops while the
+-- camera is in the lagoon, quieter under the water, where the underwater
+-- loop plays (Tuning.LagoonSounds).
 
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
 
 local Lagoon = require(ReplicatedStorage.Lagoon)
 local MapLayout = require(ReplicatedStorage.MapLayout)
@@ -25,6 +28,7 @@ local LagoonFx = require(script.Parent.LagoonFx)
 local ReplayPlayer = require(script.Parent.ReplayPlayer)
 
 local W = Tuning.Wading
+local LS = Tuning.LagoonSounds
 local player = Players.LocalPlayer
 
 local area = MapLayout.find(Tuning.Map.Areas :: any, "Dino")
@@ -47,6 +51,32 @@ blur.Size = W.Under.Blur
 blur.Enabled = false
 blur.Parent = Lighting
 
+local function loop(name: string, id: string): Sound
+	local sound = Instance.new("Sound")
+	sound.Name = name
+	sound.SoundId = id
+	sound.Looped = true
+	sound.Volume = 0
+	sound.Parent = SoundService
+	return sound
+end
+local jungle = loop("LagoonJungle", LS.Jungle.Id)
+local underwater = loop("LagoonUnderwater", LS.Underwater.Id)
+
+-- Fades a loop toward `volume`, playing it only while it can be heard.
+local function fade(sound: Sound, volume: number, dt: number)
+	local step = math.max(LS.Jungle.Volume, LS.Underwater.Volume) * dt / LS.Fade
+	if sound.Volume < volume then
+		sound.Volume = math.min(sound.Volume + step, volume)
+	else
+		sound.Volume = math.max(sound.Volume - step, volume)
+	end
+	local heard = sound.Volume > 0
+	if heard ~= sound.Playing then
+		sound.Playing = heard
+	end
+end
+
 type Soak = { share: number, trail: LagoonFx.Trail? }
 local soaks: { [Model]: Soak } = {}
 
@@ -54,7 +84,7 @@ local function depthAt(position: Vector3): number?
 	return Lagoon.depthAt(lagoon, position.X, position.Y, position.Z)
 end
 
-local function update()
+local function update(dt: number)
 	local cars = workspace:FindFirstChild("Cars")
 	local seen: { [Model]: boolean } = {}
 	if cars then
@@ -103,13 +133,19 @@ local function update()
 	end
 
 	local camera = workspace.CurrentCamera
-	local cameraDepth = if camera then depthAt(camera.CFrame.Position) else nil
+	local eye = if camera then camera.CFrame.Position else Vector3.zero
+	local cameraDepth = if camera then depthAt(eye) else nil
 	local under = cameraDepth ~= nil and cameraDepth > 0
 	if tint.Enabled ~= under then
 		tint.Enabled = under
 		blur.Enabled = under
 	end
 	CarSounds.muffle(under)
+	local rect = lagoon.shape.rect
+	local x, z = eye.X - lagoon.x, eye.Z - lagoon.z
+	local inside = x >= rect.MinX and x <= rect.MaxX and z >= rect.MinZ and z <= rect.MaxZ
+	fade(jungle, if inside then LS.Jungle.Volume * (if under then LS.UnderJungle else 1) else 0, dt)
+	fade(underwater, if under then LS.Underwater.Volume else 0, dt)
 end
 
 RunService.RenderStepped:Connect(update)

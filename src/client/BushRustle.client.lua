@@ -8,7 +8,7 @@
 -- The lagoon's plants, tagged Rustles (Parks.Dino), rustle the same way.
 -- There are many, so they are filed by where they stand (SpotGrid) as they
 -- stream in, and only those near a car or a raptor, or still settling, are
--- looked at each step.
+-- looked at each step. A replay's ghost car rustles them too (ReplayPlayer).
 -- Numbers are in Tuning.Dino.Bushes.Rustle.
 
 local CollectionService = game:GetService("CollectionService")
@@ -18,6 +18,7 @@ local RunService = game:GetService("RunService")
 local Bush = require(ReplicatedStorage.Bush)
 local SpotGrid = require(ReplicatedStorage.SpotGrid)
 local Tuning = require(ReplicatedStorage.Tuning)
+local ReplayPlayer = require(script.Parent.ReplayPlayer)
 
 local B = Tuning.Dino.Bushes
 
@@ -126,6 +127,10 @@ RunService.Heartbeat:Connect(function(dt: number)
 		if hull then
 			table.insert(movers, { position = hull.Position, speed = hull.AssemblyLinearVelocity.Magnitude })
 		end
+	end
+	local ghostAt, ghostSpeed = ReplayPlayer.ghost()
+	if ghostAt then
+		table.insert(movers, { position = ghostAt, speed = ghostSpeed })
 	end
 	local raptors = dino:FindFirstChild("Raptors")
 	for _, raptor in if raptors then raptors:GetChildren() else {} do
