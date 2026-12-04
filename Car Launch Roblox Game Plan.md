@@ -594,6 +594,51 @@ Steps, one diff each:
 5. Pterodactyl restyle: drawn in blocks in the dino car style. Written Dec 1 (PteroLook only): same colors, now with square yellow eyes with slit pupils under heavy angry brows, a dark mouth line with cube teeth and nostrils on the beak, dark stripes over its back and across its wings, and three talons on each foot in the cars' talon color. Seen in Play screenshots in flight; not seen by Brian.
 6. Sounds and replays: footsteps and roars, and the NPCs shown in replays like the park T-Rex. Written Dec 1 (DinoNpcLook, Tuning.Dino.Grazers.Sounds): each footfall thuds (the slam hammer's thud, deeper for bigger dinos), they call as they start to run or chase (the T-Rex's roar at their own pitch), and the model, Root and Head are recorded and drawn from replays, with tail, jaw and stumble on the replay's clock. Also: the drawing now hides while :dino puts the park away. Checked in Play by script: the Triceratops called as a car came near, footsteps kept pace with walking, and in a replay all three were drawn 92 to 297 studs from where they were live, where the recording had them. Sound picks are Claude's; not heard by Brian.
 
+## Dino Lagoon
+
+The ground behind the volcano is empty. The lagoon fills it as part of Dino Valley: a thick prehistoric jungle with a river, a deep lake, rocks and bumps, and more dinos. It's a place to drive, not to fly.
+
+### Dino Lagoon picks (Dec 4, 2026)
+
+Brian's picks:
+
+- **Part of Dino Valley:** no new Teleport menu entry. You drive in from the valley.
+- **Plants:** more trees, and denser, more varied plants than the valley, including ferns.
+- **Jets:** they still work, but the trees and the leaf roof leave no room to fly.
+- **Water:** a shallow river and a deep lake. Nothing respawns you: cars drive through the river and right down into the lake, along the lake bed under water.
+- **What players come for:** a rough ride (rocks, bumps and roots), small river jumps, and bones hidden around the lagoon.
+- **Spinosauruses:** 3 more, in colors that blend in with the lagoon. They spend most of their time in the water, where only their sails show above the surface, and hunt from there.
+- **Raptors:** more of them.
+- **Ground:** more rocks and bumps than the valley.
+
+Claude's calls (change any of these):
+
+- **Where:** the strip south of the valley, from the valley's south edge (Z -5900) to the map edge (Z -7000), across the valley's whole width (X -2900 to -600). About 2300 by 1100 studs. It counts as Dino Valley for park visits, records and the park unlock. The volcano launch fires northeast, away from the lagoon, so they don't get in each other's way.
+- **Way in:** a tree line along the valley's south edge with a few wide gaps, including one between the volcano and the edge.
+- **The river** winds from the volcano's foot across the lagoon into the lake at the east end. It's about 4 studs deep: big splashes, and the car slows down.
+- **The lake** is a bowl about 50 studs deep. Under water the car drives slower and hops are floaty, bubbles trail off it, and when the camera goes under, everything turns murky green-blue and the engine sounds muffled. The water is murky, so from above you can't see what's under it, which is how the Spinos hide.
+- **Leaf roof:** tall jungle trees with crowns that join into a roof about 80 studs up. Trunks and big branches are solid. The leaves aren't: a car that flies into them is slowed hard and drops back down.
+- **Undergrowth:** ferns, tree ferns, cycads, reeds along the water, lily pads, and hanging vines. Cars drive through them, and they rustle like the valley bushes.
+- **Rocks:** mossy boulders and roots. Crashing into a boulder pays like a palm tree (only in the air on a run). Bumps and roots toss the car into small hops.
+- **River jumps:** small kicker ramps on the river banks for low, short hops across, low enough to stay under the leaf roof.
+- **Spinos:** swamp green, mud brown and moss colors, the same size as the valley Spino. They stay in or near the water and only come out to chase a car close to the bank, then go back. Being caught works like the T-Rex: jets can break you free, otherwise the car is chewed and respawns.
+- **Raptors:** 2 more packs of 3 that hide in the ferns and stay in the lagoon. Same bites, shake-off and survive bonuses as the valley packs.
+- **Bones:** fixed hiding spots in the ferns, along the river and on the lake bed. Each one comes back for you a few minutes after you grab it. The server checks every grab.
+- **Phones:** dense plants are the biggest risk to frame rate. Plants are decoration only (no collisions, no physics), and the lagoon is checked on a phone before it ships.
+- Numbers live in Tuning.Dino.Lagoon. Like the rest of the valley, the lagoon is frozen into saved parts once Brian says it's done.
+
+Steps, one diff each:
+
+1. Ground and water: the lagoon's shaped ground with bumps, the river bed and the lake bowl, the murky water surfaces, and the gaps in from the valley. It counts as Dino Valley. A pure module for the river path, lake bowl and bump shapes, with tests.
+2. Water feel: splash and slow down in the river; under water, drive on the lake bed, slower, floaty, with bubbles, a murky camera and a muffled engine. Splashes show in replays. Check that the run checks don't flag driving under water.
+3. Trees and leaf roof: tall jungle trees with solid trunks and branches, and a leaf roof that slows and drops flying cars. More palms.
+4. Undergrowth: ferns, tree ferns, cycads, reeds, lily pads and vines; drive-through, rustling.
+5. Rocks, bumps and river jumps: mossy boulders that pay when hit, roots and bumps, and kicker ramps over the river.
+6. Lagoon Spinos: a pure brain that keeps them in the water and lets them come out to chase and go back (tests); 3 Spinos in camo colors that sink so only the sail shows while they swim.
+7. Raptors: 2 more packs hiding in the ferns.
+8. Bones: hidden pickups in the ferns, along the river and on the lake bed.
+9. Sounds, replays and phones: water and jungle sounds, everything shown in replays, and a frame rate check on a phone.
+
 ## Store page art
 
 The icon and thumbnails are the first thing a player sees on Roblox, and they looked blurry.

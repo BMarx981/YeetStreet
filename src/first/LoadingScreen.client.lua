@@ -245,6 +245,32 @@ local function placeCar(progress: number, now: number)
 	end
 end
 
+-- What the status line says while each stage is the next one to finish.
+local STATUS: { { stage: LoadFlight.Stage, text: string } } = {
+	{ stage = "Game", text = "Loading the city..." },
+	{ stage = "Save", text = "Loading your garage..." },
+	{ stage = "Car", text = "Fueling up your car..." },
+}
+
+-- The server sets Rebirths on the player once their save has loaded
+-- (Garage), so it is there for any loaded save, new or old.
+local function saveLoaded(): boolean
+	return player:GetAttribute("Rebirths") ~= nil
+end
+
+-- Sitting in the driver's seat of a car the server made for this player
+-- (CarService marks it with OwnerUserId).
+local function inOwnCar(): boolean
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local seat = humanoid and humanoid.SeatPart
+	if not seat then
+		return false
+	end
+	local car = seat:FindFirstAncestorWhichIsA("Model")
+	return car ~= nil and car:GetAttribute("OwnerUserId") == player.UserId
+end
+
 gui.Parent = playerGui
 ReplicatedFirst:RemoveDefaultLoadingScreen()
 
@@ -260,11 +286,19 @@ local connection: RBXScriptConnection
 connection = RunService.RenderStepped:Connect(function(dt: number)
 	local now = os.clock()
 	stages.Game = game:IsLoaded()
+	stages.Save = saveLoaded()
+	stages.Car = inOwnCar()
 
 	local done = LoadFlight.done(stages)
 	if done ~= lastDone then
 		lastDone = done
 		stageAt = now
+		for _, line in STATUS do
+			if not stages[line.stage] then
+				status.Text = line.text
+				break
+			end
+		end
 	end
 	shown = LoadFlight.step(shown, LoadFlight.goal(done, now - stageAt), dt)
 	placeCar(shown, now)
