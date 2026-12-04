@@ -29,6 +29,8 @@
 --   4. Launch pads top speed up along the ramp, for a car heading that way.
 --      In the lagoon's water (Lagoon) it is held up and dragged back, and
 --      its top speed and jets are less, the deeper it is in (Wading).
+--      In the leaves of the lagoon's jungle trees it is dragged back hard
+--      and pushed down, and its jets are weaker (Jungle).
 --   5. Run tracking: feed the car's motion to RunTracker, score the run live,
 --      and show the result when it ends. The server scores it again for real.
 --      Coming down in the lagoon's water ends it as a landing, as the server
@@ -72,6 +74,7 @@ local Drive = require(ReplicatedStorage.Drive)
 local InputAxes = require(ReplicatedStorage.InputAxes)
 local Jets = require(ReplicatedStorage.Jets)
 local Juice = require(ReplicatedStorage.Juice)
+local Jungle = require(ReplicatedStorage.Jungle)
 local Lagoon = require(ReplicatedStorage.Lagoon)
 local MapLayout = require(ReplicatedStorage.MapLayout)
 local PadPush = require(ReplicatedStorage.PadPush)
@@ -481,8 +484,21 @@ local volcanoBase = if dinoArea
 	else nil
 local volcanoTube = Tunnel.volcano(volcanoTuning.Climb :: any, Tuning.City.Tunnels :: any).pieces
 
--- The lagoon's water, behind the volcano.
+-- The lagoon's water, behind the volcano, and its jungle trees.
 local lagoon = if dinoArea then Lagoon.world(Tuning.Dino.Lagoon :: any, dinoArea :: any, Tuning.Map.FloorTop) else nil
+local jungle = if lagoon then Jungle.trees(Tuning.Dino.Lagoon.Jungle :: any, lagoon.shape) else {}
+
+-- Whether a point is in the leaves of the lagoon's jungle trees.
+local function inLeaves(position: Vector3): boolean
+	return lagoon ~= nil
+		and Jungle.inLeaves(
+			jungle,
+			Tuning.Dino.Lagoon.Jungle :: any,
+			position.X - lagoon.x,
+			position.Y - lagoon.floor,
+			position.Z - lagoon.z
+		)
+end
 
 -- Which way a tube pulls a car at `position`, or nil outside them all.
 local function tubePull(position: Vector3): Vector3?
@@ -715,6 +731,7 @@ local function step(r: Rig, dt: number)
 	local soaked = if lagoon
 		then Wading.share(Lagoon.depthAt(lagoon, cf.Position.X, cf.Position.Y, cf.Position.Z), W)
 		else 0
+	local leafy = inLeaves(cf.Position)
 
 	-- Inside a tube the car is pulled toward the nearest wall instead of
 	-- down, so it can drive round the walls and along the roof.
@@ -750,6 +767,10 @@ local function step(r: Rig, dt: number)
 		-- The lagoon's water holds the whole car up and drags it back.
 		local ax, ay, az = Wading.accel(velocity.X, velocity.Y, velocity.Z, soaked, workspace.Gravity, W)
 		r.stick.Force += Vector3.new(ax, ay, az) * r.mass
+		if leafy then
+			local lx, ly, lz = Jungle.leafAccel(velocity.X, velocity.Y, velocity.Z, workspace.Gravity, Tuning.Leaves)
+			r.stick.Force += Vector3.new(lx, ly, lz) * r.mass
+		end
 	end
 
 	-- A train that reaches the car pushes it ahead and a little aside.
@@ -886,7 +907,7 @@ local function step(r: Rig, dt: number)
 			if wingsOut then Glide.thrust(r.jetPower, forwardSpeed, Tuning.Glide.EngineTopSpeed) else r.jetPower,
 			soaked,
 			W.Jets
-		)
+		) * (if leafy then Tuning.Leaves.Jets else 1)
 		r.jet.Force = Vector3.new(0, 0, if burning then -power * r.mass else 0)
 		showJets(r, burning)
 		-- The T-Rex and the pterodactyl hold a car by anchoring it, and jets

@@ -35,7 +35,12 @@
 -- Behind the volcano, on the park's annex (Tuning.Map), is the lagoon
 -- (Lagoon): ground sculpted in terrain, cut out of the map's ground tiles,
 -- with a shallow river winding into a deep lake. Its water is only for
--- looks, so cars drive through the river and down under the lake.
+-- looks, so cars drive through the river and down under the lake. Tall
+-- jungle trees (Jungle) stand in a line along its edge with the valley, with
+-- gaps to drive in through, and all over it, their crowns joining into a
+-- leaf roof. Trunks and branches are solid; the leaves are only for looks,
+-- and each car's game drags it down in them (CarController). Shorter palms
+-- stand under the roof, knockable like the valley's.
 -- The T-Rex, the pterodactyl and the raptors are started by start whenever
 -- a server starts, even when the park's parts were saved with the place.
 -- Numbers are in Tuning.Dino.
@@ -47,6 +52,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Bronto = require(ReplicatedStorage.Bronto)
 local Fingerprint = require(ReplicatedStorage.Fingerprint)
+local Jungle = require(ReplicatedStorage.Jungle)
 local Lagoon = require(ReplicatedStorage.Lagoon)
 local MapLayout = require(ReplicatedStorage.MapLayout)
 local Mound = require(ReplicatedStorage.Mound)
@@ -101,6 +107,9 @@ local LAGOON_GROUND_COLORS = {
 	Ground = Color3.fromRGB(102, 84, 58),
 	Mud = Color3.fromRGB(70, 58, 42),
 }
+local JUNGLE_BARK_COLORS = { Color3.fromRGB(74, 58, 42), Color3.fromRGB(88, 70, 50) }
+local JUNGLE_LEAF_COLORS = { Color3.fromRGB(38, 92, 40), Color3.fromRGB(48, 108, 44), Color3.fromRGB(32, 80, 36) }
+local JUNGLE_TOP_COLORS = { Color3.fromRGB(62, 128, 52), Color3.fromRGB(56, 118, 46) }
 
 -- Planks are this much longer than their chord so the seams stay closed.
 local OVERLAP = 0.4
@@ -965,7 +974,8 @@ local function neckMiddle(): number
 	return (bottom + top) / 2
 end
 
-local function buildPalm(parent: Instance, x: number, z: number, rng: Rng.Rng, minHeight: number)
+-- A palm at world (x, z), its foot `floor` high (the park's floor if not given).
+local function buildPalm(parent: Instance, x: number, z: number, rng: Rng.Rng, minHeight: number, floor: number?)
 	local P = D.Palms
 	local model = Instance.new("Model")
 	model.Name = "PalmTree"
@@ -974,7 +984,7 @@ local function buildPalm(parent: Instance, x: number, z: number, rng: Rng.Rng, m
 	local height = minHeight + rng.range(0, P.Spread)
 	local heading = rng.range(0, 2 * math.pi)
 	local lean = Vector3.new(math.cos(heading), 0, math.sin(heading)) * P.Lean * rng.range(0.3, 1)
-	local ground = Vector3.new(x, FLOOR, z)
+	local ground = Vector3.new(x, floor or FLOOR, z)
 	-- Up the trunk, bending over more toward the top.
 	local function trunkAt(t: number): Vector3
 		return ground + Vector3.new(0, height * t, 0) + lean * t * t
@@ -1664,9 +1674,128 @@ local function buildLagoonWater(parent: Instance, area: MapLayout.Area, shape: L
 	model.Parent = parent
 end
 
+-- How far a jungle tree's trunk sinks into the ground, so its foot never
+-- shows on a bump's slope.
+local TRUNK_SINK = 3
+local TRUNK_SEGMENTS = 3
+local BRANCHES = 3
+local BRANCH_FROM = 0.6 -- how far up the trunk the branches start
+
+-- One jungle tree, the `index`th: a tapering trunk up into its crown, solid
+-- branches reaching out and up under the leaves, and the leaves, three flat
+-- squares turned a third of a right angle apart, so seen from below they
+-- make a rough circle Crown across, with a smaller layer on top.
+local function buildJungleTree(
+	parent: Instance,
+	area: MapLayout.Area,
+	shape: Lagoon.Shape,
+	tree: Jungle.Tree,
+	index: number
+)
+	local J = D.Lagoon.Jungle
+	local model = Instance.new("Model")
+	model.Name = "JungleTree"
+	local x, z = area.X + tree.X, area.Z + tree.Z
+	local ground = FLOOR + Lagoon.height(shape, tree.X, tree.Z) - TRUNK_SINK
+	local top = FLOOR + tree.Roof
+	local crownBottom = top - J.CrownThick / 2
+	local turn = CFrame.Angles(0, tree.Turn, 0)
+
+	for i = 1, TRUNK_SEGMENTS do
+		local y0 = ground + (top - ground) * (i - 1) / TRUNK_SEGMENTS
+		local y1 = ground + (top - ground) * i / TRUNK_SEGMENTS
+		local width = tree.Trunk * (1 - 0.25 * (i - 1) / TRUNK_SEGMENTS)
+		local segment = block(
+			model,
+			"Trunk",
+			Vector3.new(width, y1 - y0 + 0.5, width),
+			CFrame.new(x, (y0 + y1) / 2, z) * turn,
+			JUNGLE_BARK_COLORS[(index + i) % #JUNGLE_BARK_COLORS + 1]
+		)
+		segment.Material = Enum.Material.Wood
+		segment.CollisionGroup = CollisionGroups.Trunks
+	end
+
+	local from = Vector3.new(x, ground + (top - ground) * BRANCH_FROM, z)
+	local width = tree.Trunk * 0.4
+	for k = 1, BRANCHES do
+		local angle = tree.Turn + k * 2 * math.pi / BRANCHES
+		local to = Vector3.new(x, crownBottom + 2, z)
+			+ Vector3.new(math.cos(angle), 0, math.sin(angle)) * tree.Crown * 0.55
+		local branch = block(
+			model,
+			"Branch",
+			Vector3.new(width, width, (to - from).Magnitude + width),
+			CFrame.lookAt((from + to) / 2, to),
+			JUNGLE_BARK_COLORS[(index + k) % #JUNGLE_BARK_COLORS + 1]
+		)
+		branch.Material = Enum.Material.Wood
+		branch.CollisionGroup = CollisionGroups.Trunks
+	end
+
+	local side = 1.6 * tree.Crown
+	local lower = J.CrownThick * 0.75
+	for k = 0, 2 do
+		decoration(
+			model,
+			"Leaves",
+			Vector3.new(side, lower, side),
+			CFrame.new(x, crownBottom + lower / 2, z) * turn * CFrame.Angles(0, k * math.pi / 6, 0),
+			JUNGLE_LEAF_COLORS[(index + k) % #JUNGLE_LEAF_COLORS + 1]
+		)
+	end
+	local upper = J.CrownThick - lower + 1
+	for k = 0, 1 do
+		decoration(
+			model,
+			"Leaves",
+			Vector3.new(1.1 * tree.Crown, upper, 1.1 * tree.Crown),
+			CFrame.new(x, top + J.CrownThick / 2 - upper / 2, z)
+				* turn
+				* CFrame.Angles(0, math.pi / 12 + k * math.pi / 4, 0),
+			JUNGLE_TOP_COLORS[(index + k) % #JUNGLE_TOP_COLORS + 1]
+		)
+	end
+	model.Parent = parent
+end
+
+-- The lagoon's jungle: its tall trees (Jungle), and shorter palms under the
+-- leaf roof, clear of the trees and the water.
+local function buildJungle(parent: Instance, area: MapLayout.Area, shape: Lagoon.Shape)
+	local J, P = D.Lagoon.Jungle, D.Lagoon.Palms
+	local model = Instance.new("Model")
+	model.Name = "Jungle"
+	local trees = Jungle.trees(J :: any, shape)
+	for index, tree in trees do
+		buildJungleTree(model, area, shape, tree, index)
+	end
+
+	local keepOut = Lagoon.waterLines(shape, P.Clear + D.Palms.TrunkSize / 2)
+	for _, tree in trees do
+		table.insert(keepOut, { AX = tree.X, AZ = tree.Z, BX = tree.X, BZ = tree.Z, Radius = P.TreeClear })
+	end
+	local rect = shape.rect
+	local edge = D.Palms.TrunkSize + J.Line.Inset + J.MaxTrunk
+	local inner: Scatter.Rect = {
+		MinX = rect.MinX + edge,
+		MaxX = rect.MaxX - edge,
+		MinZ = rect.MinZ + edge,
+		MaxZ = rect.MaxZ - edge,
+	}
+	local rng = Rng.new(P.Seed)
+	local palms = Instance.new("Folder")
+	palms.Name = "PalmTrees"
+	for _, spot in Scatter.points(rng, P.Count, inner, P.Gap, keepOut) do
+		local floor = FLOOR + Lagoon.height(shape, spot.x, spot.z) - 1
+		buildPalm(palms, area.X + spot.x, area.Z + spot.z, rng, P.MinHeight, floor)
+	end
+	palms.Parent = model
+	model.Parent = parent
+end
+
 -- The lagoon behind the volcano: its ground cut out of the map's tiles and
--- sculpted in terrain, and its water. Terrain is not in the park's folder,
--- so a thaw leaves it.
+-- sculpted in terrain, its water, and its jungle. Terrain is not in the
+-- park's folder, so a thaw leaves it.
 local function buildLagoon(folder: Folder, area: MapLayout.Area)
 	local rect = Lagoon.rect(area)
 	local shape = Lagoon.shape(D.Lagoon :: any, rect)
@@ -1680,6 +1809,7 @@ local function buildLagoon(folder: Folder, area: MapLayout.Area)
 	local model = Instance.new("Model")
 	model.Name = "Lagoon"
 	buildLagoonWater(model, area, shape)
+	buildJungle(model, area, shape)
 	model.Parent = folder
 end
 
@@ -1782,6 +1912,16 @@ DinoPark.patches = {
 			old:Destroy()
 		end
 		buildLagoon(folder, area)
+	end,
+	-- Plants the lagoon's jungle again, leaving its ground and water.
+	Jungle = function(folder: Folder, area: MapLayout.Area)
+		local lagoon = folder:FindFirstChild("Lagoon")
+		assert(lagoon, "Dino: the saved park has no Lagoon")
+		local old = lagoon:FindFirstChild("Jungle")
+		if old then
+			old:Destroy()
+		end
+		buildJungle(lagoon, area, Lagoon.shape(D.Lagoon :: any, Lagoon.rect(area)))
 	end,
 }
 

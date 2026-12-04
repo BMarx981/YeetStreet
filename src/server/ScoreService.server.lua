@@ -49,7 +49,9 @@
 --
 -- A run coming down into Dino Valley's lagoon, the river or the lake
 -- (Lagoon, Wading), banks as a landing with a Lagoon splash target the same
--- way. Each client draws the splash itself (LagoonWater).
+-- way. Each client draws the splash itself (LagoonWater). The leaves of
+-- the lagoon's jungle trees drag a car back and down (Jungle, CarController),
+-- so a run is excused from its checks while in them, as after a throw.
 --
 -- A car coming down on lava (CarSensor) banks its run as a landing with a
 -- Lava splash target. Lava, and smashing through a boulder too fast
@@ -126,6 +128,7 @@ local GravitronRide = require(ReplicatedStorage.GravitronRide)
 local Guns = require(ReplicatedStorage.Guns)
 local Hammers = require(ReplicatedStorage.Hammers)
 local Impact = require(ReplicatedStorage.Impact)
+local Jungle = require(ReplicatedStorage.Jungle)
 local Lagoon = require(ReplicatedStorage.Lagoon)
 local Leaderboard = require(ReplicatedStorage.Leaderboard)
 local MapLayout = require(ReplicatedStorage.MapLayout)
@@ -702,6 +705,19 @@ local lagoon = Lagoon.world(
 -- Whether a point is in the lagoon's water, by any share of a car there.
 local function inLagoon(position: Vector3): boolean
 	return Wading.share(Lagoon.depthAt(lagoon, position.X, position.Y, position.Z), Tuning.Wading) > 0
+end
+
+local jungle = Jungle.trees(Tuning.Dino.Lagoon.Jungle :: any, lagoon.shape)
+
+-- Whether a point is in the leaves of the lagoon's jungle trees.
+local function inLeaves(position: Vector3): boolean
+	return Jungle.inLeaves(
+		jungle,
+		Tuning.Dino.Lagoon.Jungle :: any,
+		position.X - lagoon.x,
+		position.Y - lagoon.floor,
+		position.Z - lagoon.z
+	)
 end
 
 -- Burns `dt` seconds' worth of the car's toughness, all of it over
@@ -1402,7 +1418,13 @@ RunService.Heartbeat:Connect(function(dt: number)
 					watch.coins += coins
 					watch.gems += gems
 				end
-				if reading.pad or reading.padBelow or reading.sample.swing or reading.sample.grinding then
+				if
+					reading.pad
+					or reading.padBelow
+					or reading.sample.swing
+					or reading.sample.grinding
+					or inLeaves(watch.sensor.hull.Position)
+				then
 					watch.thrownAt = os.clock()
 				end
 				if reading.lava and watch.run.phase == "flying" then

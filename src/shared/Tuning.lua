@@ -4778,7 +4778,58 @@ Tuning.Dino = {
 			MaxHeight = 8,
 			Clear = 15,
 		},
+		-- The tall jungle trees (Jungle): a tree line along the edge with the
+		-- valley with its Gaps open as the ways in (X along the edge, in the
+		-- park's space; one right behind the volcano), and Count more
+		-- scattered over the lagoon. Their crowns join into a leaf roof about
+		-- Roof up. Trunks and branches are solid; leaves are only for looks,
+		-- and push on a car in them (Tuning.Leaves).
+		Jungle = {
+			Seed = 67,
+			Count = 260,
+			Gap = 75,
+			Edge = 25,
+			Clear = 10,
+			Roof = 80,
+			RoofSpread = 6,
+			CrownThick = 16,
+			MinCrown = 45,
+			MaxCrown = 65,
+			MinTrunk = 6,
+			MaxTrunk = 10,
+			Line = {
+				Inset = 15,
+				Step = 16,
+				Jitter = 4,
+				Gaps = {
+					{ X = -1000, Width = 90 },
+					{ X = -520, Width = 90 },
+					{ X = 250, Width = 90 },
+					{ X = 800, Width = 90 },
+				},
+			},
+		},
+		-- Shorter palms under the leaf roof, built like the valley's
+		-- (Tuning.Dino.Palms), MinHeight to MinHeight + Palms.Spread tall.
+		-- They stand Clear of the water and TreeClear of the jungle trees.
+		Palms = {
+			Seed = 71,
+			Count = 24,
+			Gap = 60,
+			MinHeight = 34,
+			Clear = 6,
+			TreeClear = 20,
+		},
 	},
+}
+
+-- What the lagoon's leaf roof does to a car flying into it (Jungle), outside
+-- Tuning.Dino so changing it doesn't mark the frozen park as out of date:
+-- drags it back, pushes it down, and weakens its jets.
+Tuning.Leaves = {
+	Drag = 2.5,
+	Sink = 0.6,
+	Jets = 0.3,
 }
 
 -- How the lagoon's water treats a car (Wading), outside Tuning.Dino so

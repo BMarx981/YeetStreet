@@ -106,17 +106,24 @@ local function distanceToPath(path: { Point }, x: number, z: number): number
 	return math.sqrt(nearest)
 end
 
--- The river and lake, and bumps scattered inside `rect` clear of both.
-function Lagoon.shape(tuning: Tuning, rect: Scatter.Rect): Shape
-	local R, L, B = tuning.River, tuning.Lake, tuning.Bumps
-	local river = Lagoon.path(R.Points, R.Step)
-	local keepOut: { Scatter.Line } = {}
-	local riverReach = R.BedHalf + R.Bank + B.Clear + B.MaxRadius
+-- Lines along the river, out to its banks' tops, and round the lake's rim,
+-- each `extra` wider.
+local function waterLines(tuning: Tuning, river: { Point }, extra: number): { Scatter.Line }
+	local R, L = tuning.River, tuning.Lake
+	local lines: { Scatter.Line } = {}
 	for i = 1, #river - 1 do
 		local a, b = river[i], river[i + 1]
-		table.insert(keepOut, { AX = a.X, AZ = a.Z, BX = b.X, BZ = b.Z, Radius = riverReach })
+		table.insert(lines, { AX = a.X, AZ = a.Z, BX = b.X, BZ = b.Z, Radius = R.BedHalf + R.Bank + extra })
 	end
-	table.insert(keepOut, { AX = L.X, AZ = L.Z, BX = L.X, BZ = L.Z, Radius = L.Radius + B.Clear + B.MaxRadius })
+	table.insert(lines, { AX = L.X, AZ = L.Z, BX = L.X, BZ = L.Z, Radius = L.Radius + extra })
+	return lines
+end
+
+-- The river and lake, and bumps scattered inside `rect` clear of both.
+function Lagoon.shape(tuning: Tuning, rect: Scatter.Rect): Shape
+	local B = tuning.Bumps
+	local river = Lagoon.path(tuning.River.Points, tuning.River.Step)
+	local keepOut = waterLines(tuning, river, B.Clear + B.MaxRadius)
 	local inner: Scatter.Rect = {
 		MinX = rect.MinX + B.MaxRadius,
 		MaxX = rect.MaxX - B.MaxRadius,
@@ -196,6 +203,12 @@ function Lagoon.material(shape: Shape, x: number, z: number): string
 	local nearRiver = distanceToPath(shape.river, x, z) < R.BedHalf + R.Bank + T.Shore
 	local nearLake = (x - L.X) ^ 2 + (z - L.Z) ^ 2 < (L.Radius + T.Shore) ^ 2
 	return if nearRiver or nearLake then "Ground" else "Grass"
+end
+
+-- Keep-out lines (Scatter) along the river and round the lake, `extra`
+-- past the banks' tops and the rim.
+function Lagoon.waterLines(shape: Shape, extra: number): { Scatter.Line }
+	return waterLines(shape.tuning, shape.river, extra)
 end
 
 -- The lagoon's rectangle in the park's space: the area's annex.
