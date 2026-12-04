@@ -7,6 +7,11 @@
       "$path": "src/shared",
       "$ignoreUnknownInstances": true
     },
+    "ReplicatedFirst": {
+      "$className": "ReplicatedFirst",
+      "$path": "src/first",
+      "$ignoreUnknownInstances": true
+    },
     "ServerScriptService": {
       "$className": "ServerScriptService",
       "$path": "src/server",

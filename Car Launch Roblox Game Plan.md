@@ -700,6 +700,30 @@ All 8 steps done Dec 3, checked by screenshot on all four. Found along the way:
 - CompactHeight is 450, not 500: Studio's game view on a Mac with the Output panel open is about 490 tall, and the computer layout fits there.
 - Left as is: the "Hit 64 underside" line at 70% of the screen height runs under the bottom of the short run card for a moment after a hit.
 
+## Loading screen
+
+The last open item from the Nov 1 release audit: ReplicatedFirst was empty, so players saw Roblox's default screen and then the world and their car popping in around them.
+
+Picks (Dec 4):
+
+- **Look:** the street garage style of the menus: asphalt, hazard stripe bands, YEET STREET in the title font. A ramp on the left, a landing pad on the right, and a car flying between them.
+- **The flight is the progress bar:** the car launches off the ramp at 0% and lands on the pad at 100%, with the percent under it.
+- **Lifts when the car is ready:** the game has loaded, the save has loaded, and the player sits in their own car. It gives up after 20 seconds no matter what, so nobody gets stuck.
+- **Tips:** one short tip at a time, changing every few seconds, worded for the player's controls (keys, touch, or gamepad).
+- **SKIP:** a button shows up after 5 seconds.
+
+The screen's code lives in ReplicatedFirst (src/first), since ReplicatedStorage may not have reached the client yet when it starts. Its numbers live in its own module there, not in Tuning, for the same reason.
+
+Steps, one diff each:
+
+1. Pure LoadFlight module with tests: progress from the finished load stages (creeping inside a stage so the car never hangs still, never going back), the car's spot and tilt on its arc, which tip shows, when SKIP shows, and when to give up.
+2. ReplicatedFirst in the Rojo project, and the LoadingScreen script: the look, the default screen removed, the car flying by progress, lifted at 20 seconds.
+3. The ready checks: game loaded, save loaded, sitting in their own car.
+4. Tips, worded for keys, touch, or gamepad.
+5. SKIP after 5 seconds.
+6. Landing at 100%: the car touches down with a bounce, then the screen fades out.
+7. Checked in Studio Play on a computer screen and a phone in the device simulator.
+
 ## Technical approach
 
 The client drives and flies the car for smooth feel; the server owns stats, cash, and scores.
