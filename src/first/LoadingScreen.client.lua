@@ -186,6 +186,34 @@ tipLabel.Parent = root
 local TIP_FADE = TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local TIP_PREFIX = `<font color="#{YELLOW:ToHex()}">TIP</font>   `
 
+-- A yellow sticker button like the menus' (UiStyle), top right under the
+-- stripe band, hidden until LoadFlight.showSkip. A gamepad can't click it,
+-- so B skips too and the label says so.
+local SKIP_POP = TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+local skip = Instance.new("TextButton")
+skip.Name = "Skip"
+skip.AnchorPoint = Vector2.new(1, 0)
+skip.Position = UDim2.new(1, -16, 0, BAND_HEIGHT + 12)
+skip.Size = UDim2.fromOffset(120, 48)
+skip.BackgroundColor3 = YELLOW
+skip.BorderSizePixel = 0
+skip.AutoButtonColor = true
+skip.Font = TITLE_FONT
+skip.Text = "SKIP"
+skip.TextColor3 = INK
+skip.TextSize = 28
+skip.Rotation = -2
+skip.Visible = false
+skip.Parent = root
+round(skip, UDim.new(0, 8))
+local skipRim = Instance.new("UIStroke")
+skipRim.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+skipRim.Thickness = 3
+skipRim.Color = INK
+skipRim.Parent = skip
+local skipScale = Instance.new("UIScale")
+skipScale.Parent = skip
+
 -- Lays out the ramp, deck, and car parts in pixels from the stage's size.
 -- Returns the ramp's lip and the arc's width and height.
 local carLength = 60
@@ -316,6 +344,41 @@ local lastDone = 0
 
 placeCar(0, started)
 
+local connections: { RBXScriptConnection } = {}
+local lifted = false
+local function lift()
+	if lifted then
+		return
+	end
+	lifted = true
+	for _, c in connections do
+		c:Disconnect()
+	end
+	gui:Destroy()
+end
+
+local function showSkip()
+	if skip.Visible then
+		return
+	end
+	local pad = LoadFlight.kind(UserInputService.PreferredInput.Name) == "Pad"
+	skip.Text = if pad then "B  SKIP" else "SKIP"
+	skip.Size = UDim2.fromOffset(if pad then 150 else 120, 48)
+	skipScale.Scale = 0
+	skip.Visible = true
+	TweenService:Create(skipScale, SKIP_POP, { Scale = 1 }):Play()
+end
+
+table.insert(connections, skip.Activated:Connect(lift))
+table.insert(
+	connections,
+	UserInputService.InputBegan:Connect(function(input: InputObject)
+		if skip.Visible and input.KeyCode == Enum.KeyCode.ButtonB then
+			lift()
+		end
+	end)
+)
+
 local connection: RBXScriptConnection
 connection = RunService.RenderStepped:Connect(function(dt: number)
 	local now = os.clock()
@@ -338,9 +401,12 @@ connection = RunService.RenderStepped:Connect(function(dt: number)
 	placeCar(shown, now)
 	percent.Text = `{math.floor(shown * 100)}%`
 	showTip(now - started)
+	if LoadFlight.showSkip(now - started) then
+		showSkip()
+	end
 
 	if shown >= 1 or LoadFlight.timedOut(now - started) then
-		connection:Disconnect()
-		gui:Destroy()
+		lift()
 	end
 end)
+table.insert(connections, connection)
