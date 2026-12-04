@@ -112,6 +112,41 @@ Check.test("no tips means no tip", function()
 	Check.eq(LoadFlight.tip(10, 0), nil)
 end)
 
+Check.test("each preferred input picks its tips", function()
+	Check.eq(LoadFlight.kind("Touch"), "Touch")
+	Check.eq(LoadFlight.kind("Gamepad"), "Pad")
+	Check.eq(LoadFlight.kind("KeyboardAndMouse"), "Keys")
+end)
+
+Check.test("anything else gets the keyboard tips", function()
+	Check.eq(LoadFlight.kind("SomethingNew"), "Keys")
+end)
+
+Check.test("every input has the same number of tips", function()
+	local count = #LoadFlight.Tips.Keys
+	Check.eq(count > 0, true, "has tips")
+	Check.eq(#LoadFlight.Tips.Touch, count, "touch")
+	Check.eq(#LoadFlight.Tips.Pad, count, "gamepad")
+end)
+
+Check.test("tips are short enough for a phone", function()
+	for kind, tips in LoadFlight.Tips do
+		for i, tip in tips do
+			Check.eq(#tip <= LoadFlight.TipLength, true, `{kind} tip {i} is {#tip} long`)
+		end
+	end
+end)
+
+Check.test("touch and gamepad tips never name keyboard keys", function()
+	for _, kind in { "Touch", "Pad" } do
+		for _, tip in LoadFlight.Tips[kind] do
+			Check.eq(string.find(tip, "SHIFT", 1, true), nil, tip)
+			Check.eq(string.find(tip, "Q and E", 1, true), nil, tip)
+			Check.eq(string.find(tip, "Press R", 1, true), nil, tip)
+		end
+	end
+end)
+
 Check.test("SKIP shows after 5 seconds", function()
 	Check.eq(LoadFlight.showSkip(4.9), false)
 	Check.eq(LoadFlight.showSkip(5), true)

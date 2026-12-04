@@ -29,7 +29,50 @@ LoadFlight.CatchUp = 3
 LoadFlight.Snap = 0.005
 
 LoadFlight.TipSeconds = 4
+-- Longest tip, in characters, that fits one line on a phone.
+LoadFlight.TipLength = 48
 LoadFlight.SkipAfter = 5
+
+export type InputKind = "Keys" | "Touch" | "Pad"
+
+-- One list per input, in the same order, so a tip keeps its place if the
+-- player switches input mid-load.
+LoadFlight.Tips = {
+	Keys = {
+		"Hold SHIFT in the air to fire your jets",
+		"Roll with Q and E for trick points",
+		"Stuck? Press R to reset your car",
+		"Crashes pay too. Smash into stuff!",
+		"Upgrade Jets in the GARAGE to fly farther",
+		"Rebirth to multiply your pay",
+	},
+	Touch = {
+		"Hold JETS in the air to fire your jets",
+		"Roll with ROLL < and > for trick points",
+		"Stuck? Tap RESET to reset your car",
+		"Crashes pay too. Smash into stuff!",
+		"Upgrade Jets in the GARAGE to fly farther",
+		"Rebirth to multiply your pay",
+	},
+	Pad = {
+		"Hold A in the air to fire your jets",
+		"Roll with LB and RB for trick points",
+		"Stuck? Press Y to reset your car",
+		"Crashes pay too. Smash into stuff!",
+		"Upgrade Jets in the GARAGE to fly farther",
+		"Rebirth to multiply your pay",
+	},
+} :: { [InputKind]: { string } }
+
+-- Which tips to show for UserInputService.PreferredInput, by its name.
+function LoadFlight.kind(preferredInput: string): InputKind
+	if preferredInput == "Touch" then
+		return "Touch"
+	elseif preferredInput == "Gamepad" then
+		return "Pad"
+	end
+	return "Keys"
+end
 LoadFlight.GiveUpAfter = 20
 
 -- The share of the flight the finished stages are worth.

@@ -9,6 +9,8 @@
 local Players = game:GetService("Players")
 local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local LoadFlight = require(script.Parent:WaitForChild("LoadFlight"))
 
@@ -147,8 +149,8 @@ local percent = Instance.new("TextLabel")
 percent.Name = "Percent"
 percent.BackgroundTransparency = 1
 percent.AnchorPoint = Vector2.new(0.5, 0)
-percent.Position = UDim2.fromScale(0.5, STAGE_Y + STAGE_HEIGHT / 2 + 0.03)
-percent.Size = UDim2.fromScale(0.3, 0.08)
+percent.Position = UDim2.fromScale(0.5, STAGE_Y + STAGE_HEIGHT / 2 + 0.02)
+percent.Size = UDim2.fromScale(0.3, 0.07)
 percent.Font = TITLE_FONT
 percent.Text = "0%"
 percent.TextColor3 = Color3.new(1, 1, 1)
@@ -160,13 +162,29 @@ local status = Instance.new("TextLabel")
 status.Name = "Status"
 status.BackgroundTransparency = 1
 status.AnchorPoint = Vector2.new(0.5, 0)
-status.Position = UDim2.fromScale(0.5, STAGE_Y + STAGE_HEIGHT / 2 + 0.11)
-status.Size = UDim2.fromScale(0.6, 0.04)
+status.Position = UDim2.fromScale(0.5, STAGE_Y + STAGE_HEIGHT / 2 + 0.095)
+status.Size = UDim2.fromScale(0.6, 0.035)
 status.Font = BODY_FONT
 status.Text = "Loading the city..."
 status.TextColor3 = STEEL
 status.TextScaled = true
 status.Parent = root
+
+local tipLabel = Instance.new("TextLabel")
+tipLabel.Name = "Tip"
+tipLabel.BackgroundTransparency = 1
+tipLabel.AnchorPoint = Vector2.new(0.5, 0)
+tipLabel.Position = UDim2.fromScale(0.5, STAGE_Y + STAGE_HEIGHT / 2 + 0.145)
+tipLabel.Size = UDim2.fromScale(0.8, 0.04)
+tipLabel.Font = BODY_FONT
+tipLabel.RichText = true
+tipLabel.Text = ""
+tipLabel.TextColor3 = Color3.new(1, 1, 1)
+tipLabel.TextScaled = true
+tipLabel.Parent = root
+
+local TIP_FADE = TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local TIP_PREFIX = `<font color="#{YELLOW:ToHex()}">TIP</font>   `
 
 -- Lays out the ramp, deck, and car parts in pixels from the stage's size.
 -- Returns the ramp's lip and the arc's width and height.
@@ -271,6 +289,22 @@ local function inOwnCar(): boolean
 	return car ~= nil and car:GetAttribute("OwnerUserId") == player.UserId
 end
 
+-- Shows the tip for this moment, worded for the player's input, fading it
+-- in when it changes.
+local shownTip = ""
+local function showTip(elapsed: number)
+	local tips = LoadFlight.Tips[LoadFlight.kind(UserInputService.PreferredInput.Name)]
+	local index = LoadFlight.tip(elapsed, #tips)
+	local text = if index then tips[index] else ""
+	if text == shownTip then
+		return
+	end
+	shownTip = text
+	tipLabel.Text = TIP_PREFIX .. text
+	tipLabel.TextTransparency = 1
+	TweenService:Create(tipLabel, TIP_FADE, { TextTransparency = 0 }):Play()
+end
+
 gui.Parent = playerGui
 ReplicatedFirst:RemoveDefaultLoadingScreen()
 
@@ -303,6 +337,7 @@ connection = RunService.RenderStepped:Connect(function(dt: number)
 	shown = LoadFlight.step(shown, LoadFlight.goal(done, now - stageAt), dt)
 	placeCar(shown, now)
 	percent.Text = `{math.floor(shown * 100)}%`
+	showTip(now - started)
 
 	if shown >= 1 or LoadFlight.timedOut(now - started) then
 		connection:Disconnect()
