@@ -43,8 +43,24 @@ export type Bump = { X: number, Z: number, Radius: number, Height: number }
 
 export type Shape = {
 	tuning: Tuning,
+	rect: Scatter.Rect,
 	river: { Point },
 	bumps: { Bump },
+}
+
+-- The lagoon placed in the world: the park's middle and its floor's top.
+export type World = {
+	shape: Shape,
+	x: number,
+	z: number,
+	floor: number,
+}
+
+-- A park area with an annex, as MapLayout has it.
+export type Area = {
+	X: number,
+	Z: number,
+	Annex: { X: number, Z: number, Width: number, Depth: number }?,
 }
 
 export type Kind = "River" | "Lake"
@@ -117,7 +133,7 @@ function Lagoon.shape(tuning: Tuning, rect: Scatter.Rect): Shape
 			Height = rng.range(B.MinHeight, B.MaxHeight),
 		})
 	end
-	return { tuning = tuning, river = river, bumps = bumps }
+	return { tuning = tuning, rect = rect, river = river, bumps = bumps }
 end
 
 local function riverCarve(shape: Shape, x: number, z: number): number
@@ -180,6 +196,34 @@ function Lagoon.material(shape: Shape, x: number, z: number): string
 	local nearRiver = distanceToPath(shape.river, x, z) < R.BedHalf + R.Bank + T.Shore
 	local nearLake = (x - L.X) ^ 2 + (z - L.Z) ^ 2 < (L.Radius + T.Shore) ^ 2
 	return if nearRiver or nearLake then "Ground" else "Grass"
+end
+
+-- The lagoon's rectangle in the park's space: the area's annex.
+function Lagoon.rect(area: Area): Scatter.Rect
+	local annex = assert(area.Annex, "Lagoon: the area has no Annex")
+	return {
+		MinX = annex.X - annex.Width / 2 - area.X,
+		MaxX = annex.X + annex.Width / 2 - area.X,
+		MinZ = annex.Z - annex.Depth / 2 - area.Z,
+		MaxZ = annex.Z + annex.Depth / 2 - area.Z,
+	}
+end
+
+-- The lagoon in `area`'s annex, its grass at `floor`.
+function Lagoon.world(tuning: Tuning, area: Area, floor: number): World
+	return { shape = Lagoon.shape(tuning, Lagoon.rect(area)), x = area.X, z = area.Z, floor = floor }
+end
+
+-- How far the world point is under the water's top (negative above it), or
+-- nil where there is no water under or over it.
+function Lagoon.depthAt(world: World, x: number, y: number, z: number): number?
+	local px, pz = x - world.x, z - world.z
+	local rect = world.shape.rect
+	if px < rect.MinX or px > rect.MaxX or pz < rect.MinZ or pz > rect.MaxZ then
+		return nil
+	end
+	local top = Lagoon.water(world.shape, px, pz)
+	return if top then world.floor + top - y else nil
 end
 
 return Lagoon

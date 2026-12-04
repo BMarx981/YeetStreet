@@ -19,6 +19,8 @@
 -- ghost's sounds (ReplaySounds) use loop, play, and crunch from here.
 -- The player's engine sound setting (the EngineSound attribute the server
 -- puts on them) turns every engine and jet loop down or off, the ghost's too.
+-- With the camera under the lagoon's water, every loop sounds muffled
+-- (muffle, from LagoonWater).
 
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
@@ -41,6 +43,9 @@ local WRECKS = Tuning.CarSounds.Wreck
 local HIT = Tuning.CarSounds.Hit
 
 local HULL_WAIT = 30 -- seconds to wait for a new car's hull to replicate
+-- How a loop sounds under water: the highs cut, the middle down a little.
+local MUFFLE_HIGH = -30
+local MUFFLE_MID = -12
 local WRECK_LIFE = 6 -- seconds before a wreck's sound is removed, past the longest crunch
 
 export type Spec = { Id: string, Pitch: number, Volume: number }
@@ -68,6 +73,10 @@ local airborne = false
 -- Whether the local player's car is hidden for a replay, which has its own sounds.
 local ownHidden = false
 
+-- Every loop's muffle, on while the camera is under water.
+local muffled = false
+local muffles: { [EqualizerSoundEffect]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+
 -- How much the engine sound setting scales every loop.
 local setting = 1
 local function readSetting()
@@ -86,6 +95,17 @@ end
 -- and back in after.
 function CarSounds.hideOwn(hidden: boolean)
 	ownHidden = hidden
+end
+
+-- Muffles every loop, or stops muffling them.
+function CarSounds.muffle(on: boolean)
+	if on == muffled then
+		return
+	end
+	muffled = on
+	for effect in muffles do
+		effect.Enabled = on
+	end
 end
 
 local function driven(e: Engine): boolean
@@ -126,11 +146,23 @@ function CarSounds.loop(name: string, spec: Spec, own: boolean, hull: BasePart):
 	sound.RollOffMode = Enum.RollOffMode.Linear
 	sound.RollOffMinDistance = if own then E.OwnFullDistance else E.OthersFullDistance
 	sound.RollOffMaxDistance = if own then E.OwnReach else E.Reach
+	local muffle = Instance.new("EqualizerSoundEffect")
+	muffle.Name = "Muffle"
+	muffle.HighGain = MUFFLE_HIGH
+	muffle.MidGain = MUFFLE_MID
+	muffle.LowGain = 0
+	muffle.Enabled = muffled
+	muffle.Parent = sound
+	muffles[muffle] = true
 	sound.Parent = hull
 	if region then
 		local twin = sound:Clone()
 		twin.Name = name .. "Twin"
 		twin.Parent = hull
+		local twinMuffle = twin:FindFirstChild("Muffle")
+		if twinMuffle and twinMuffle:IsA("EqualizerSoundEffect") then
+			muffles[twinMuffle] = true
+		end
 		twins[sound] = { sound = twin, quiet = region.quiet }
 		sound.Destroying:Connect(function()
 			twins[sound] = nil

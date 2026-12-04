@@ -50,7 +50,9 @@
 -- The ghost has its engine, jets, and wreck crunch (ReplaySounds), and the
 -- real car's sounds fade out with it hidden (CarSounds.hideOwn). Where the
 -- car hit the edge glass (the clip's bursts), the red forcefield bursts
--- again as the replay plays over the hit (ForcefieldBurst).
+-- again as the replay plays over the hit (ForcefieldBurst). In the lagoon's
+-- water (Lagoon, Wading) the ghost splashes going in, throws spray, and
+-- trails bubbles under, as real cars do (LagoonFx), on the replay's clock.
 --
 -- With streaming on, this client only has the map near the real car, so as
 -- a replay starts it asks for the map along the ghost's path, every
@@ -79,11 +81,14 @@ local AxolotlThrottle = require(ReplicatedStorage.AxolotlThrottle)
 local CarDesign = require(ReplicatedStorage.CarDesign)
 local DinoCars = require(ReplicatedStorage.DinoCars)
 local DinoLegs = require(ReplicatedStorage.DinoLegs)
+local Lagoon = require(ReplicatedStorage.Lagoon)
+local MapLayout = require(ReplicatedStorage.MapLayout)
 local CarParts = require(ReplicatedStorage.CarParts)
 local ReplayClock = require(ReplicatedStorage.ReplayClock)
 local ReplayOrbit = require(ReplicatedStorage.ReplayOrbit)
 local ReplayTape = require(ReplicatedStorage.ReplayTape)
 local Tuning = require(ReplicatedStorage.Tuning)
+local Wading = require(ReplicatedStorage.Wading)
 local BrakeLights = require(script.Parent.BrakeLights)
 local CarPreview = require(script.Parent.CarPreview)
 local CarTrail = require(script.Parent.CarTrail)
@@ -91,6 +96,7 @@ local Flail = require(script.Parent.Flail)
 local ForcefieldBurst = require(script.Parent.ForcefieldBurst)
 local CarSounds = require(script.Parent.CarSounds)
 local JetFlames = require(script.Parent.JetFlames)
+local LagoonFx = require(script.Parent.LagoonFx)
 local LimitedLooks = require(script.Parent.LimitedLooks)
 local ReplayCamera = require(script.Parent.ReplayCamera)
 local ReplayDebris = require(script.Parent.ReplayDebris)
@@ -109,6 +115,12 @@ local SEEK_SLACK = 1e-3
 -- Seconds either side of the clock's time the ghost's speed is measured over,
 -- for its engine sound.
 local SPEED_SPAN = 0.05
+-- A jump of more seconds than this between frames is a seek, which doesn't
+-- splash the ghost into the lagoon.
+local SPLASH_SEEK = 0.25
+
+local dinoArea = MapLayout.find(Tuning.Map.Areas :: any, "Dino")
+local lagoon = if dinoArea then Lagoon.world(Tuning.Dino.Lagoon :: any, dinoArea :: any, Tuning.Map.FloorTop) else nil
 
 local ReplayPlayer = {}
 
@@ -200,6 +212,8 @@ type Playing = {
 	clock: ReplayClock.Clock,
 	arms: { DriverArm }, -- the driver's, if it has arms to flail
 	shown: number, -- the clip time last shown, for the glass bursts
+	soaked: number, -- how far in the lagoon's water the ghost was last shown (Wading.share)
+	wake: LagoonFx.Trail?, -- its spray and bubbles, once it has been in the water
 }
 
 local playing: Playing? = nil
@@ -801,6 +815,41 @@ local function showLights(now: Playing, dt: number)
 	end
 end
 
+-- The lagoon's water round the ghost at `position`, moving at `velocity`:
+-- a splash going in, only while the clip plays on (not on a seek), and
+-- spray and bubbles that run on the replay's clock.
+local function showWater(now: Playing, position: Vector3, velocity: Vector3, time: number)
+	local depth = if lagoon then Lagoon.depthAt(lagoon, position.X, position.Y, position.Z) else nil
+	local share = Wading.share(depth, Tuning.Wading)
+	local wake = now.wake
+	if depth and share > 0 then
+		local clock = now.clock
+		local speed = velocity.Magnitude
+		local top = position.Y + depth
+		local playedOn = not clock.paused and time > now.shown and time - now.shown <= SPLASH_SEEK
+		local strength = if playedOn then Wading.splash(now.soaked, share, speed, Tuning.Wading) else 0
+		if strength > 0 then
+			LagoonFx.splash(Vector3.new(position.X, top, position.Z), strength)
+		end
+		if not wake then
+			wake = LagoonFx.trail()
+			now.wake = wake
+		end
+		local scale = if clock.paused then 0 else math.clamp(clock.speed, 0, 1)
+		LagoonFx.show(
+			wake :: LagoonFx.Trail,
+			position,
+			top,
+			Wading.spray(share, speed, Tuning.Wading),
+			share >= 1,
+			scale
+		)
+	elseif wake then
+		LagoonFx.hide(wake)
+	end
+	now.soaked = share
+end
+
 local function show(now: Playing, dt: number)
 	local time = now.clock.time
 	local pose = poseAt(now.replay.clip, time)
@@ -868,6 +917,7 @@ local function show(now: Playing, dt: number)
 			ForcefieldBurst.at(poseAt(now.replay.clip, burst.t).Position, burst.strength)
 		end
 	end
+	showWater(now, pose.Position, (ahead - behind) / (2 * SPEED_SPAN), time)
 	now.shown = time
 	ReplayCamera.update(pose.Position, dt)
 	if workspace.StreamingEnabled and os.clock() - now.streamed >= R.StreamRefresh then
@@ -906,6 +956,9 @@ function ReplayPlayer.stop()
 	ReplayCamera.stop()
 	CarSounds.hideOwn(false)
 	now.ghost:Destroy()
+	if now.wake then
+		LagoonFx.remove(now.wake)
+	end
 	for _, part in now.hidden do
 		part.LocalTransparencyModifier = 0
 	end
@@ -982,6 +1035,7 @@ function ReplayPlayer.play(replay: ReplayRecorder.Replay, car: Model?, character
 		clock = ReplayClock.new(replay.clip.duration),
 		arms = arms,
 		shown = 0,
+		soaked = 0,
 	}
 	playing = now
 	CarSounds.hideOwn(true)

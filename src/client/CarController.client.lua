@@ -27,8 +27,12 @@
 --      with Q and E for down and up (HeliFlight). Jets work as usual, and
 --      their fuel refills in flight like on the ground.
 --   4. Launch pads top speed up along the ramp, for a car heading that way.
+--      In the lagoon's water (Lagoon) it is held up and dragged back, and
+--      its top speed and jets are less, the deeper it is in (Wading).
 --   5. Run tracking: feed the car's motion to RunTracker, score the run live,
 --      and show the result when it ends. The server scores it again for real.
+--      Coming down in the lagoon's water ends it as a landing, as the server
+--      does.
 --   6. A PlaneCar's wings fold or spread on request, and a HeliCar's rotor
 --      opens or closes: the server flips them.
 --      Its guns shoot while fire is held (Guns): the server decides what each
@@ -68,6 +72,7 @@ local Drive = require(ReplicatedStorage.Drive)
 local InputAxes = require(ReplicatedStorage.InputAxes)
 local Jets = require(ReplicatedStorage.Jets)
 local Juice = require(ReplicatedStorage.Juice)
+local Lagoon = require(ReplicatedStorage.Lagoon)
 local MapLayout = require(ReplicatedStorage.MapLayout)
 local PadPush = require(ReplicatedStorage.PadPush)
 local PipeCatch = require(ReplicatedStorage.PipeCatch)
@@ -80,6 +85,7 @@ local Silo = require(ReplicatedStorage.Silo)
 local SiloTraps = require(ReplicatedStorage.SiloTraps)
 local Tuning = require(ReplicatedStorage.Tuning)
 local Tunnel = require(ReplicatedStorage.Tunnel)
+local Wading = require(ReplicatedStorage.Wading)
 local WreckingBalls = require(ReplicatedStorage.WreckingBalls)
 local CarSounds = require(script.Parent.CarSounds)
 local ChaseCamera = require(script.Parent.ChaseCamera)
@@ -475,6 +481,9 @@ local volcanoBase = if dinoArea
 	else nil
 local volcanoTube = Tunnel.volcano(volcanoTuning.Climb :: any, Tuning.City.Tunnels :: any).pieces
 
+-- The lagoon's water, behind the volcano.
+local lagoon = if dinoArea then Lagoon.world(Tuning.Dino.Lagoon :: any, dinoArea :: any, Tuning.Map.FloorTop) else nil
+
 -- Which way a tube pulls a car at `position`, or nil outside them all.
 local function tubePull(position: Vector3): Vector3?
 	local radius = Tuning.City.Tunnels.Radius
@@ -702,6 +711,10 @@ local function step(r: Rig, dt: number)
 	local cf = r.hull.CFrame
 	local velocity = r.hull.AssemblyLinearVelocity
 	local forwardSpeed = velocity:Dot(cf.LookVector)
+	local W = Tuning.Wading
+	local soaked = if lagoon
+		then Wading.share(Lagoon.depthAt(lagoon, cf.Position.X, cf.Position.Y, cf.Position.Z), W)
+		else 0
 
 	-- Inside a tube the car is pulled toward the nearest wall instead of
 	-- down, so it can drive round the walls and along the roof.
@@ -734,6 +747,9 @@ local function step(r: Rig, dt: number)
 		if towerWall then
 			r.stick.Force += towerWall * Tuning.Plant.Tower.Wall.ExtraPull * workspace.Gravity * r.hull.AssemblyMass
 		end
+		-- The lagoon's water holds the whole car up and drags it back.
+		local ax, ay, az = Wading.accel(velocity.X, velocity.Y, velocity.Z, soaked, workspace.Gravity, W)
+		r.stick.Force += Vector3.new(ax, ay, az) * r.mass
 	end
 
 	-- A train that reaches the car pushes it ahead and a little aside.
@@ -775,6 +791,12 @@ local function step(r: Rig, dt: number)
 		zapped = false
 	end
 	local airborne = reading.airborne
+	if soaked > 0 and run.phase == "flying" then
+		local result = RunTracker.abort(run, "landed")
+		if result then
+			endRun(result)
+		end
+	end
 	pipeCatch(r, airborne)
 	CarSounds.drive(input.throttle, airborne)
 	-- The gravitron's surface carries the car round with it, and high up its
@@ -860,9 +882,11 @@ local function step(r: Rig, dt: number)
 	else
 		burning = if wingsOut then input.jet else Jets.canBurn(input.jet, fuel, burning, Tuning.Jets.RelightFuel)
 		fuel = Jets.stepFuel(fuel, r.jetFuel, burning and not wingsOut, not airborne or rotorFlying, r.fuelRecharge, dt)
-		local power = if wingsOut
-			then Glide.thrust(r.jetPower, forwardSpeed, Tuning.Glide.EngineTopSpeed)
-			else r.jetPower
+		local power = Wading.scale(
+			if wingsOut then Glide.thrust(r.jetPower, forwardSpeed, Tuning.Glide.EngineTopSpeed) else r.jetPower,
+			soaked,
+			W.Jets
+		)
 		r.jet.Force = Vector3.new(0, 0, if burning then -power * r.mass else 0)
 		showJets(r, burning)
 		-- The T-Rex and the pterodactyl hold a car by anchoring it, and jets
@@ -889,7 +913,8 @@ local function step(r: Rig, dt: number)
 	if airborne then
 		wheelSpin, torque = Drive.freeRoll(forwardSpeed, r.wheelRadius), D.CoastTorque
 	else
-		wheelSpin, torque = Drive.motor(input.throttle, forwardSpeed - surfaceForward, r.topSpeed, r.wheelRadius, D)
+		local topSpeed = Wading.scale(r.topSpeed, soaked, W.TopSpeed)
+		wheelSpin, torque = Drive.motor(input.throttle, forwardSpeed - surfaceForward, topSpeed, r.wheelRadius, D)
 		wheelSpin += surfaceForward / r.wheelRadius
 		braking = Drive.braking(input.throttle, forwardSpeed - surfaceForward, D)
 		brakePush = Drive.brakePush(input.throttle, forwardSpeed - surfaceForward, r.brakePower, D)

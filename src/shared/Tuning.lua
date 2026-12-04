@@ -1414,6 +1414,7 @@ Tuning.Score = {
 		["Water tower"] = 300,
 		Helipad = 500, -- a run landing clean on a Downtown roof's helipad (ScoreService)
 		Pool = 300, -- a run coming down in a Downtown roof's pool (ScoreService)
+		Lagoon = 300, -- a run coming down in Dino Valley's lagoon (ScoreService)
 		["Palm tree"] = 200,
 		Lava = 300, -- coming down in lava (ScoreService)
 		["T-Rex"] = 400, -- caught by the T-Rex in the air (ScoreService)
@@ -1661,6 +1662,7 @@ Tuning.Hud = {
 		["Mega shred"] = "Mega shred",
 		Helipad = "Helipad landing",
 		Pool = "Pool splash",
+		Lagoon = "Lagoon splash",
 	},
 }
 
@@ -4776,6 +4778,32 @@ Tuning.Dino = {
 			MaxHeight = 8,
 			Clear = 15,
 		},
+	},
+}
+
+-- How the lagoon's water treats a car (Wading), outside Tuning.Dino so
+-- changing it doesn't mark the frozen park as out of date. The hull's middle
+-- sits about 2 above the ground, so on the river's bed the car is about
+-- four fifths in, and in the lake all the way. Splash drops and mist are
+-- for the biggest splash; smaller ones throw fewer. Under shows how the
+-- screen looks with the camera under the water.
+Tuning.Wading = {
+	Soak = 6,
+	Lift = 0.7,
+	Drag = 0.6,
+	RiseDrag = 2.5,
+	TopSpeed = 0.5,
+	Jets = 0.4,
+	SplashSpeed = 25,
+	SplashFull = 120,
+	SprayRate = 80,
+	Splash = { Drops = 120, Mist = 30 },
+	Bubbles = 10, -- a second, off a car all the way under
+	Under = {
+		Tint = Color3.fromRGB(120, 175, 150),
+		Saturation = -0.3,
+		Brightness = -0.1,
+		Blur = 8,
 	},
 }
 

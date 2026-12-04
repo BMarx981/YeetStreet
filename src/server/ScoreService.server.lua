@@ -47,6 +47,10 @@
 -- the bottom, so the touchdown does no damage. Falling in fast, run or not,
 -- splashes on every client (ReplicatedStorage.PoolSplash).
 --
+-- A run coming down into Dino Valley's lagoon, the river or the lake
+-- (Lagoon, Wading), banks as a landing with a Lagoon splash target the same
+-- way. Each client draws the splash itself (LagoonWater).
+--
 -- A car coming down on lava (CarSensor) banks its run as a landing with a
 -- Lava splash target. Lava, and smashing through a boulder too fast
 -- (PropService fires ServerStorage.BoulderSmashed), damage the car run or
@@ -122,6 +126,7 @@ local GravitronRide = require(ReplicatedStorage.GravitronRide)
 local Guns = require(ReplicatedStorage.Guns)
 local Hammers = require(ReplicatedStorage.Hammers)
 local Impact = require(ReplicatedStorage.Impact)
+local Lagoon = require(ReplicatedStorage.Lagoon)
 local Leaderboard = require(ReplicatedStorage.Leaderboard)
 local MapLayout = require(ReplicatedStorage.MapLayout)
 local NewBest = require(ReplicatedStorage.NewBest)
@@ -134,6 +139,7 @@ local Shredder = require(ReplicatedStorage.Shredder)
 local Toughness = require(ReplicatedStorage.Toughness)
 local Trains = require(ReplicatedStorage.Trains)
 local Tuning = require(ReplicatedStorage.Tuning)
+local Wading = require(ReplicatedStorage.Wading)
 local WreckingBalls = require(ReplicatedStorage.WreckingBalls)
 local Analytics = require(ServerScriptService.Analytics)
 local CarDamage = require(ServerScriptService.CarDamage)
@@ -685,6 +691,17 @@ local function inPool(position: Vector3): boolean
 		end
 	end
 	return false
+end
+
+local lagoon = Lagoon.world(
+	Tuning.Dino.Lagoon :: any,
+	assert(MapLayout.find(Tuning.Map.Areas :: any, "Dino"), "ScoreService: no Dino area for the lagoon"),
+	Tuning.Map.FloorTop
+)
+
+-- Whether a point is in the lagoon's water, by any share of a car there.
+local function inLagoon(position: Vector3): boolean
+	return Wading.share(Lagoon.depthAt(lagoon, position.X, position.Y, position.Z), Tuning.Wading) > 0
 end
 
 -- Burns `dt` seconds' worth of the car's toughness, all of it over
@@ -1402,6 +1419,9 @@ RunService.Heartbeat:Connect(function(dt: number)
 					end
 				end
 				watch.wet = wet
+				if watch.run.phase == "flying" and inLagoon(watch.sensor.hull.Position) then
+					splash(watch, "Lagoon")
+				end
 				-- Still burning for LavaFireHold after it last touched lava, so a
 				-- bounce does not put the fire out, and the boulders at the
 				-- lake's edge let it out (PropService, CarController).

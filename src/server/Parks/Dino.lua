@@ -1490,17 +1490,6 @@ local function buildPtero(parent: Instance, rect: Scatter.Rect, keepOut: { Scatt
 	DinoPtero.start(model, territory, perch)
 end
 
--- The lagoon's rectangle in the park's space, from the area's annex.
-local function lagoonRect(area: MapLayout.Area): Scatter.Rect
-	local annex = assert(area.Annex, "Dino: the area has no Annex for the lagoon")
-	return {
-		MinX = annex.X - annex.Width / 2 - area.X,
-		MaxX = annex.X + annex.Width / 2 - area.X,
-		MinZ = annex.Z - annex.Depth / 2 - area.Z,
-		MaxZ = annex.Z + annex.Depth / 2 - area.Z,
-	}
-end
-
 -- Cuts the lagoon (world, seen from above) out of TestPark's ground tiles,
 -- leaving the pieces around it, so the terrain shows through.
 local function cutLagoonGround(hole: Railway.Rect)
@@ -1679,7 +1668,7 @@ end
 -- sculpted in terrain, and its water. Terrain is not in the park's folder,
 -- so a thaw leaves it.
 local function buildLagoon(folder: Folder, area: MapLayout.Area)
-	local rect = lagoonRect(area)
+	local rect = Lagoon.rect(area)
 	local shape = Lagoon.shape(D.Lagoon :: any, rect)
 	cutLagoonGround({
 		x1 = area.X + rect.MinX,

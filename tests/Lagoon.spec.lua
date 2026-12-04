@@ -126,4 +126,34 @@ Check.test("mud under the water, bare ground on the shore, grass elsewhere", fun
 	Check.eq(Lagoon.material(s, -800, 400), "Grass", "away from the water")
 end)
 
+-- The park's middle at (100, 200), its annex the same rectangle as RECT.
+local AREA = { X = 100, Z = 200, Annex = { X = 100, Z = 200, Width = 2000, Depth = 1000 } }
+local FLOOR = 0.1
+
+Check.test("the lagoon's rectangle is the area's annex, from the park's middle", function()
+	local rect = Lagoon.rect({ X = 100, Z = 200, Annex = { X = 300, Z = -400, Width = 200, Depth = 100 } })
+	Check.near(rect.MinX, 100, "min x")
+	Check.near(rect.MaxX, 300, "max x")
+	Check.near(rect.MinZ, -650, "min z")
+	Check.near(rect.MaxZ, -550, "max z")
+end)
+
+Check.test("depth under the water's top, in the world, over the lake and the river", function()
+	local world = Lagoon.world(TUNING, AREA, FLOOR)
+	world.shape.bumps = {}
+	-- The lake's middle is at park (600, 0), world (700, 200); its top is FLOOR - 1.
+	Check.near(Lagoon.depthAt(world, 700, FLOOR - 1 - 3, 200) :: number, 3, "3 under the lake")
+	Check.near(Lagoon.depthAt(world, 700, FLOOR - 1 + 2, 200) :: number, -2, "2 above the lake")
+	-- The river's start is at park (-800, 0).
+	Check.near(Lagoon.depthAt(world, -700, FLOOR - 1 - 1, 200) :: number, 1, "1 under the river")
+end)
+
+Check.test("no depth over dry ground or outside the lagoon", function()
+	local world = Lagoon.world(TUNING, AREA, FLOOR)
+	world.shape.bumps = {}
+	Check.eq(Lagoon.depthAt(world, -700, FLOOR - 10, 600), nil, "grass")
+	Check.eq(Lagoon.depthAt(world, 700, FLOOR - 10, 900), nil, "past the lagoon's edge")
+	Check.eq(Lagoon.depthAt(world, 5000, FLOOR - 10, 200), nil, "far away")
+end)
+
 Check.finish("Lagoon")
