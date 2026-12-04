@@ -123,6 +123,7 @@ Tuning.Analytics = {
 		InviteWelcome = "Onboarding",
 		InviteFriends = "Invite",
 		BoneRain = "Gameplay",
+		LagoonBone = "Gameplay", -- a bone found in Dino Valley's lagoon (Parks.DinoBones)
 		BoneTrade = "Shop", -- cash bought with bones at the Bone Trader
 		Daily = "TimedReward", -- a daily reward claim's cash (DailyRewards)
 	},
@@ -139,7 +140,7 @@ Tuning.Analytics = {
 	Unlogged = { "Admin" },
 	-- Reasons that can pay many times a minute, added up and logged as one
 	-- event every BatchGap seconds, and when the player leaves.
-	Batched = { "BoneRain", "NearMiss", "HammerHit" },
+	Batched = { "BoneRain", "LagoonBone", "NearMiss", "HammerHit" },
 	BatchGap = 15,
 	-- The onboarding funnel's steps, in order. Each counts once per session,
 	-- and Roblox keeps only a player's first. A step is logged only once every
@@ -4913,6 +4914,18 @@ Tuning.Dino = {
 				{ X = -650, Z = -1950 },
 				{ X = 350, Z = -1450 },
 			},
+		},
+		-- Bones hidden around the lagoon (LagoonBones, Parks.DinoBones): Ferns
+		-- under ferns, River on the river's bed, Lake on the lake's bed, each
+		-- worth one bone. Each player grabs each one once, and it is back for
+		-- them Respawn seconds later. Laid out whenever a server starts.
+		Bones = {
+			Seed = 79,
+			Ferns = 14,
+			River = 8,
+			Lake = 6,
+			Gap = 80,
+			Respawn = 180,
 		},
 	},
 }
