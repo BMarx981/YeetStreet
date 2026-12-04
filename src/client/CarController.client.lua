@@ -75,6 +75,7 @@ local InputAxes = require(ReplicatedStorage.InputAxes)
 local Jets = require(ReplicatedStorage.Jets)
 local Juice = require(ReplicatedStorage.Juice)
 local Jungle = require(ReplicatedStorage.Jungle)
+local Kickers = require(ReplicatedStorage.Kickers)
 local Lagoon = require(ReplicatedStorage.Lagoon)
 local MapLayout = require(ReplicatedStorage.MapLayout)
 local PadPush = require(ReplicatedStorage.PadPush)
@@ -486,7 +487,13 @@ local volcanoTube = Tunnel.volcano(volcanoTuning.Climb :: any, Tuning.City.Tunne
 
 -- The lagoon's water, behind the volcano, and its jungle trees.
 local lagoon = if dinoArea then Lagoon.world(Tuning.Dino.Lagoon :: any, dinoArea :: any, Tuning.Map.FloorTop) else nil
-local jungle = if lagoon then Jungle.trees(Tuning.Dino.Lagoon.Jungle :: any, lagoon.shape) else {}
+local jungle = if lagoon
+	then Jungle.trees(
+		Tuning.Dino.Lagoon.Jungle :: any,
+		lagoon.shape,
+		Kickers.lanes(Kickers.place(Tuning.Dino.Lagoon.Kickers :: any, lagoon.shape))
+	)
+	else {}
 
 -- Whether a point is in the leaves of the lagoon's jungle trees.
 local function inLeaves(position: Vector3): boolean

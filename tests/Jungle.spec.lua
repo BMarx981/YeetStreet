@@ -106,6 +106,15 @@ Check.test("scattered trees stand inside the lagoon, apart, and clear of the wat
 	end
 end)
 
+Check.test("no trunk stands in a lane it is told to keep out of", function()
+	local lane = { AX = -200, AZ = -500, BX = -200, BZ = 500, Radius = 30 }
+	local list = Jungle.trees(T, Lagoon.shape(LAGOON, RECT), { lane })
+	Check.eq(#list > 50, true, `{#list} trees`)
+	for i, tree in list do
+		Check.eq(math.abs(tree.X - -200) - tree.Trunk / 2 >= 30 - 1e-6, true, `tree {i} at {tree.X}`)
+	end
+end)
+
 Check.test("every tree's crown is in the roof, its sizes in range", function()
 	for i, tree in trees() do
 		Check.eq(tree.Roof >= 74 and tree.Roof <= 86, true, `tree {i} roof`)

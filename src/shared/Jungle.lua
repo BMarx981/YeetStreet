@@ -4,10 +4,12 @@
 -- Lagoon. A tree line runs along the lagoon's edge with the valley (its
 -- rectangle's MaxZ side), a trunk about every Line.Step studs, leaving its
 -- Gaps open as the ways in. More trees are scattered over the rest of the
--- lagoon, Gap apart and Clear of the water. Every tree's crown is a flat
--- disc of leaves Crown across round Roof (studs above the park's floor), and
--- the crowns join into a leaf roof. inLeaves says whether a point is in
--- one, where a flying car is dragged back hard and pushed down (leafAccel).
+-- lagoon, Gap apart and Clear of the water. No trunk stands in the lines
+-- it is told to keep out of, such as the kickers' lanes (Kickers). Every
+-- tree's crown is a flat disc of leaves Crown across round Roof (studs above
+-- the park's floor), and the crowns join into a leaf roof. inLeaves says
+-- whether a point is in one, where a flying car is dragged back hard and
+-- pushed down (leafAccel).
 -- The server builds the trees, and every game works out the same ones from
 -- the same numbers. Pure, see InputAxes. Numbers are in
 -- Tuning.Dino.Lagoon.Jungle, and the leaves' push in Tuning.Leaves.
@@ -87,11 +89,20 @@ local function clearOf(lines: { Scatter.Line }, x: number, z: number): boolean
 	return true
 end
 
--- Every tree, the tree line's first, west to east.
-function Jungle.trees(T: Tuning, shape: Lagoon.Shape): { Tree }
+-- Every tree, the tree line's first, west to east, none in `keepOut`.
+function Jungle.trees(T: Tuning, shape: Lagoon.Shape, keepOut: { Scatter.Line }?): { Tree }
 	local rng = Rng.new(T.Seed)
 	local rect = shape.rect
 	local water = Lagoon.waterLines(shape, T.Clear + T.MaxTrunk / 2)
+	for _, line in keepOut or {} do
+		table.insert(water, {
+			AX = line.AX,
+			AZ = line.AZ,
+			BX = line.BX,
+			BZ = line.BZ,
+			Radius = line.Radius + T.MaxTrunk / 2,
+		})
+	end
 	local trees: { Tree } = {}
 
 	local L = T.Line
@@ -105,15 +116,15 @@ function Jungle.trees(T: Tuning, shape: Lagoon.Shape): { Tree }
 		x += L.Step
 	end
 
-	local keepOut = table.clone(water)
-	table.insert(keepOut, { AX = rect.MinX, AZ = lineZ, BX = rect.MaxX, BZ = lineZ, Radius = T.Gap / 2 })
+	local scatterOut = table.clone(water)
+	table.insert(scatterOut, { AX = rect.MinX, AZ = lineZ, BX = rect.MaxX, BZ = lineZ, Radius = T.Gap / 2 })
 	local inner: Scatter.Rect = {
 		MinX = rect.MinX + T.Edge,
 		MaxX = rect.MaxX - T.Edge,
 		MinZ = rect.MinZ + T.Edge,
 		MaxZ = rect.MaxZ - T.Edge,
 	}
-	for _, spot in Scatter.points(rng, T.Count, inner, T.Gap, keepOut) do
+	for _, spot in Scatter.points(rng, T.Count, inner, T.Gap, scatterOut) do
 		table.insert(trees, grow(rng, T, spot.x, spot.z, false))
 	end
 	return trees

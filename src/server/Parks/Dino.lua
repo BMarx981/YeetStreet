@@ -45,6 +45,11 @@
 -- edge, lily pads on the water and vines from the crowns, all only for
 -- looks. The plants that rustle are tagged Rustles, with their foot as the
 -- pivot and a Radius, and each client shakes them as cars pass (BushRustle).
+-- Mossy boulders are solid, each in an invisible hit box that pays a Mossy
+-- boulder target to a run crashing into it (PropService), and roots fan out
+-- solid from the foot of some trees to toss cars into hops. Dirt kicker
+-- ramps on the river's banks (Kickers) are launch pads for hops across it;
+-- trees, palms and boulders keep out of their lanes.
 -- The T-Rex, the pterodactyl and the raptors are started by start whenever
 -- a server starts, even when the park's parts were saved with the place.
 -- Numbers are in Tuning.Dino.
@@ -57,6 +62,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Bronto = require(ReplicatedStorage.Bronto)
 local Fingerprint = require(ReplicatedStorage.Fingerprint)
 local Jungle = require(ReplicatedStorage.Jungle)
+local Kickers = require(ReplicatedStorage.Kickers)
 local Lagoon = require(ReplicatedStorage.Lagoon)
 local MapLayout = require(ReplicatedStorage.MapLayout)
 local Mound = require(ReplicatedStorage.Mound)
@@ -124,6 +130,7 @@ local CATTAIL_COLOR = Color3.fromRGB(96, 62, 36)
 local LILY_PAD_COLORS = { Color3.fromRGB(58, 120, 52), Color3.fromRGB(70, 134, 58) }
 local LILY_FLOWER_COLOR = Color3.fromRGB(240, 160, 200)
 local VINE_COLOR = Color3.fromRGB(44, 86, 40)
+local MOSS_COLOR = Color3.fromRGB(84, 104, 66)
 
 -- Planks are this much longer than their chord so the seams stay closed.
 local OVERLAP = 0.4
@@ -1812,6 +1819,50 @@ local REED_STALKS = 4
 -- One plant at `base` (its foot, on the ground or the water).
 local function buildPlant(parent: Instance, plant: Undergrowth.Plant, base: Vector3, random: Random)
 	local s = plant.Size
+	if plant.Kind == "Boulder" then
+		local model = Instance.new("Model")
+		model.Name = "MossyBoulder"
+		-- Three chunks, each turned every way and sunk, round a middle one
+		-- grown over with moss.
+		local out = Vector3.new(math.cos(plant.Turn), 0, math.sin(plant.Turn))
+		local chunks = {
+			{ Vector3.new(1.6, 1.2, 1.3), Vector3.new(0, 0.3, 0) },
+			{ Vector3.new(1.2, 1.0, 1.1), out * 0.7 + Vector3.new(0, 0.15, 0) },
+			{ Vector3.new(0.9, 0.8, 0.9), -out * 0.6 + Vector3.new(0.3, 0.1, 0.3) },
+		}
+		for i, chunk in chunks do
+			local turn = CFrame.Angles(
+				random:NextNumber(-0.6, 0.6),
+				random:NextNumber(0, 2 * math.pi),
+				random:NextNumber(-0.6, 0.6)
+			)
+			local rock = block(
+				model,
+				"Rock",
+				chunk[1] * s,
+				CFrame.new(base + chunk[2] * s) * turn,
+				if i == 1 then MOSS_COLOR else ROCK_COLORS[random:NextInteger(1, #ROCK_COLORS)]
+			)
+			rock.Material = Enum.Material.Slate
+		end
+		local hit = block(
+			model,
+			"HitBox",
+			Vector3.new(2.6 * s, 1.4 * s, 2.6 * s),
+			CFrame.new(base + Vector3.new(0, 0.4 * s, 0)),
+			MOSS_COLOR
+		)
+		hit.Transparency = 1
+		hit.CanCollide = false
+		hit.CanQuery = false
+		hit:SetAttribute("Target", "Mossy boulder")
+		hit:SetAttribute("ResetTime", D.Palms.ResetTime)
+		hit:SetAttribute("CarSpeedShare", 0)
+		hit:SetAttribute("Trigger", true)
+		CollectionService:AddTag(hit, "Knockable")
+		model.Parent = parent
+		return
+	end
 	if plant.Kind == "LilyPad" then
 		local pad = leaf(
 			parent,
@@ -1898,13 +1949,19 @@ end
 
 -- The undergrowth (Undergrowth): every plant on the ground or the water,
 -- and vines hanging from under the crowns of `trees`.
-local function buildUndergrowth(parent: Instance, area: MapLayout.Area, shape: Lagoon.Shape, trees: { Jungle.Tree })
+local function buildUndergrowth(
+	parent: Instance,
+	area: MapLayout.Area,
+	shape: Lagoon.Shape,
+	trees: { Jungle.Tree },
+	lanes: { Scatter.Line }
+)
 	local U = D.Lagoon.Undergrowth
 	local folder = Instance.new("Folder")
 	folder.Name = "Undergrowth"
 	local random = Random.new(U.Seed)
 	local surface = FLOOR + D.Lagoon.Surface
-	for _, plant in Undergrowth.plants(U :: any, shape, trees) do
+	for _, plant in Undergrowth.plants(U :: any, shape, trees, lanes) do
 		local y = if plant.Kind == "LilyPad" then surface else FLOOR + Lagoon.height(shape, plant.X, plant.Z)
 		buildPlant(folder, plant, Vector3.new(area.X + plant.X, y, area.Z + plant.Z), random)
 	end
@@ -1921,20 +1978,141 @@ local function buildUndergrowth(parent: Instance, area: MapLayout.Area, shape: L
 	folder.Parent = parent
 end
 
--- The lagoon's jungle: its tall trees (Jungle), shorter palms under the
--- leaf roof, clear of the trees and the water, and the undergrowth.
+-- Roots fanning out from the foot of some of the scattered trees, half
+-- sunk and rising toward the trunk, none reaching into a kicker's lane.
+local function buildRoots(
+	parent: Instance,
+	area: MapLayout.Area,
+	shape: Lagoon.Shape,
+	trees: { Jungle.Tree },
+	lanes: { Scatter.Line }
+)
+	local R = D.Lagoon.Roots
+	local folder = Instance.new("Folder")
+	folder.Name = "Roots"
+	local random = Random.new(D.Lagoon.Jungle.Seed)
+	for index, tree in trees do
+		if tree.Line or random:NextNumber() >= R.Share then
+			continue
+		end
+		for k = 1, R.Count do
+			local angle = tree.Turn + math.pi / 3 + (k + random:NextNumber(-0.25, 0.25)) * 2 * math.pi / R.Count
+			local length = random:NextNumber(R.MinLength, R.MaxLength)
+			local dx, dz = math.cos(angle), math.sin(angle)
+			local x0, z0 = tree.X + dx * tree.Trunk * 0.4, tree.Z + dz * tree.Trunk * 0.4
+			local x1, z1 = x0 + dx * length, z0 + dz * length
+			local inLane = false
+			for _, lane in lanes do
+				if Scatter.distanceTo(lane, x1, z1) < lane.Radius then
+					inLane = true
+				end
+			end
+			if inLane then
+				continue
+			end
+			local from = Vector3.new(area.X + x0, FLOOR + Lagoon.height(shape, x0, z0) + R.Thick * 0.6, area.Z + z0)
+			local to = Vector3.new(area.X + x1, FLOOR + Lagoon.height(shape, x1, z1) - R.Thick * 0.3, area.Z + z1)
+			local root = block(
+				folder,
+				"Root",
+				Vector3.new((to - from).Magnitude, R.Thick, R.Thick),
+				CFrame.lookAt((from + to) / 2, to) * CFrame.Angles(0, math.pi / 2, 0),
+				JUNGLE_BARK_COLORS[(index + k) % #JUNGLE_BARK_COLORS + 1]
+			)
+			root.Shape = Enum.PartType.Cylinder
+			root.Material = Enum.Material.Wood
+			root.CollisionGroup = CollisionGroups.Trunks
+		end
+	end
+	folder.Parent = parent
+end
+
+-- A dirt kicker ramp (Kickers): one solid block whose top rises from the
+-- ground at its foot to its lip, a launch pad pushing a car up the slope,
+-- with yellow edges like the valley's mounds. A reset puts the car back
+-- behind it.
+local function buildKicker(parent: Instance, area: MapLayout.Area, shape: Lagoon.Shape, kicker: Kickers.Kicker)
+	local K = D.Lagoon.Kickers
+	local rise = math.rad(K.Rise)
+	local dir = Vector3.new(math.cos(kicker.Heading), 0, math.sin(kicker.Heading))
+	local slope = dir * math.cos(rise) + Vector3.yAxis * math.sin(rise)
+	local foot = Kickers.foot(kicker, K :: any)
+	local ground = FLOOR + Lagoon.height(shape, foot.X, foot.Z)
+	local footTop = Vector3.new(area.X + foot.X, ground, area.Z + foot.Z)
+	local top = CFrame.lookAt(footTop + slope * K.Length / 2, footTop + slope * K.Length)
+	local model = Instance.new("Model")
+	model.Name = "Kicker"
+	local respawn =
+		CFrame.lookAt(footTop - dir * 20 + Vector3.new(0, HULL_HEIGHT, 0), footTop + Vector3.new(0, HULL_HEIGHT, 0))
+	local ramp = block(
+		model,
+		"LaunchPad",
+		Vector3.new(K.Width, K.Thick, K.Length),
+		top * CFrame.new(0, -K.Thick / 2, 0),
+		DIRT_COLOR
+	)
+	LaunchPad.make(ramp, K.Speed, respawn, D.PayScale)
+	-- Every hop flies the same path, landing in the lane.
+	ramp:SetAttribute("LaunchExact", true)
+	ramp.Color = DIRT_COLOR
+	ramp.Material = Enum.Material.Ground
+	for _, side in { -1, 1 } do
+		LaunchPad.paint(
+			decoration(
+				model,
+				"Edge",
+				Vector3.new(1, 0.1, K.Length),
+				top * CFrame.new(side * (K.Width / 2 - 0.5), 0.05, 0),
+				DIRT_COLOR
+			)
+		)
+	end
+	LaunchPad.paint(
+		decoration(
+			model,
+			"Edge",
+			Vector3.new(K.Width, 0.1, 1),
+			top * CFrame.new(0, 0.05, -(K.Length / 2 - 0.5)),
+			DIRT_COLOR
+		)
+	)
+	model.Parent = parent
+end
+
+-- The lagoon's jungle: its tall trees (Jungle) with roots, shorter palms
+-- under the leaf roof, clear of the trees and the water, the undergrowth and
+-- boulders, and the kickers over the river, whose lanes all of them keep
+-- out of.
 local function buildJungle(parent: Instance, area: MapLayout.Area, shape: Lagoon.Shape)
 	local J, P = D.Lagoon.Jungle, D.Lagoon.Palms
 	local model = Instance.new("Model")
 	model.Name = "Jungle"
-	local trees = Jungle.trees(J :: any, shape)
+	local kickers = Kickers.place(D.Lagoon.Kickers :: any, shape)
+	local lanes = Kickers.lanes(kickers)
+	local trees = Jungle.trees(J :: any, shape, lanes)
 	for index, tree in trees do
 		buildJungleTree(model, area, shape, tree, index)
 	end
+	buildRoots(model, area, shape, trees, lanes)
+	local kickerFolder = Instance.new("Folder")
+	kickerFolder.Name = "Kickers"
+	for _, kicker in kickers do
+		buildKicker(kickerFolder, area, shape, kicker)
+	end
+	kickerFolder.Parent = model
 
 	local keepOut = Lagoon.waterLines(shape, P.Clear + D.Palms.TrunkSize / 2)
 	for _, tree in trees do
 		table.insert(keepOut, { AX = tree.X, AZ = tree.Z, BX = tree.X, BZ = tree.Z, Radius = P.TreeClear })
+	end
+	for _, lane in lanes do
+		table.insert(keepOut, {
+			AX = lane.AX,
+			AZ = lane.AZ,
+			BX = lane.BX,
+			BZ = lane.BZ,
+			Radius = lane.Radius + D.Palms.TrunkSize / 2,
+		})
 	end
 	local rect = shape.rect
 	local edge = D.Palms.TrunkSize + J.Line.Inset + J.MaxTrunk
@@ -1952,7 +2130,7 @@ local function buildJungle(parent: Instance, area: MapLayout.Area, shape: Lagoon
 		buildPalm(palms, area.X + spot.x, area.Z + spot.z, rng, P.MinHeight, floor)
 	end
 	palms.Parent = model
-	buildUndergrowth(model, area, shape, trees)
+	buildUndergrowth(model, area, shape, trees, lanes)
 	model.Parent = parent
 end
 

@@ -1,15 +1,17 @@
 --!strict
 -- Undergrowth (ModuleScript) -> ReplicatedStorage.Undergrowth
--- The lagoon's plants under its jungle trees (Jungle), seen from above in
--- the park's space like Lagoon. Tree ferns, cycads and ferns grow on the dry
--- ground, in that order, each kind Gap apart, clear of the trunks by
--- TrunkClear and of the plants already placed, and back from the water.
+-- The lagoon's plants and rocks under its jungle trees (Jungle), seen from
+-- above in the park's space like Lagoon. Mossy boulders, tree ferns, cycads
+-- and ferns stand on the dry ground, in that order, each kind Gap apart,
+-- clear of the trunks by TrunkClear and of what is already placed, back
+-- from the water, and out of any lines they are told to keep out of, such
+-- as the kickers' lanes (Kickers).
 -- Reeds grow along the water's edge, on ground from Wet under the water's
 -- top to Dry above it. Lily pads float on water at least Shallow deep, most
 -- of them on the lake. Each plant's Size is how far it reaches out. Vines
--- hang from under the crowns of a Share of the trees. All are only for
--- looks: cars drive through them. Pure, see InputAxes. Numbers are in
--- Tuning.Dino.Lagoon.Undergrowth.
+-- hang from under the crowns of a Share of the trees. All but the boulders
+-- are only for looks: cars drive through them. Pure, see InputAxes. Numbers
+-- are in Tuning.Dino.Lagoon.Undergrowth.
 
 local Jungle = require("./Jungle")
 local Lagoon = require("./Lagoon")
@@ -18,7 +20,7 @@ local Scatter = require("./Scatter")
 
 local Undergrowth = {}
 
-export type Kind = "Fern" | "TreeFern" | "Cycad" | "Reeds" | "LilyPad"
+export type Kind = "Boulder" | "Fern" | "TreeFern" | "Cycad" | "Reeds" | "LilyPad"
 
 export type Kinds = {
 	Count: number,
@@ -30,6 +32,7 @@ export type Kinds = {
 export type Tuning = {
 	Seed: number,
 	TrunkClear: number,
+	Boulders: Kinds,
 	TreeFerns: Kinds,
 	Cycads: Kinds,
 	Ferns: Kinds,
@@ -117,8 +120,13 @@ local function atWater(
 	end
 end
 
--- Every plant but the vines.
-function Undergrowth.plants(T: Tuning, shape: Lagoon.Shape, trees: { Jungle.Tree }): { Plant }
+-- Every plant and boulder but the vines, none on the dry ground in `keepOut`.
+function Undergrowth.plants(
+	T: Tuning,
+	shape: Lagoon.Shape,
+	trees: { Jungle.Tree },
+	keepOut: { Scatter.Line }?
+): { Plant }
 	local rng = Rng.new(T.Seed)
 	local rect = shape.rect
 	local plants: { Plant } = {}
@@ -128,11 +136,22 @@ function Undergrowth.plants(T: Tuning, shape: Lagoon.Shape, trees: { Jungle.Tree
 	end
 
 	local taken = table.clone(trunks)
-	for _, entry in { { "TreeFern", T.TreeFerns }, { "Cycad", T.Cycads }, { "Fern", T.Ferns } } do
+	for _, entry in
+		{ { "Boulder", T.Boulders }, { "TreeFern", T.TreeFerns }, { "Cycad", T.Cycads }, { "Fern", T.Ferns } }
+	do
 		local kind, K = entry[1] :: Kind, entry[2] :: Kinds
-		local keepOut = Lagoon.waterLines(shape, K.MaxSize)
+		local out = Lagoon.waterLines(shape, K.MaxSize)
 		for _, c in taken do
-			table.insert(keepOut, { AX = c.x, AZ = c.z, BX = c.x, BZ = c.z, Radius = c.r })
+			table.insert(out, { AX = c.x, AZ = c.z, BX = c.x, BZ = c.z, Radius = c.r })
+		end
+		for _, line in keepOut or {} do
+			table.insert(out, {
+				AX = line.AX,
+				AZ = line.AZ,
+				BX = line.BX,
+				BZ = line.BZ,
+				Radius = line.Radius + K.MaxSize,
+			})
 		end
 		local inner: Scatter.Rect = {
 			MinX = rect.MinX + K.MaxSize,
@@ -141,10 +160,14 @@ function Undergrowth.plants(T: Tuning, shape: Lagoon.Shape, trees: { Jungle.Tree
 			MaxZ = rect.MaxZ - K.MaxSize,
 		}
 		local placed: { Circle } = {}
-		for _, spot in Scatter.points(rng, K.Count, inner, K.Gap, keepOut) do
+		for _, spot in Scatter.points(rng, K.Count, inner, K.Gap, out) do
 			local plant = grow(rng, kind, K, spot.x, spot.z)
 			table.insert(plants, plant)
-			table.insert(placed, { x = plant.X, z = plant.Z, r = plant.Size / 2 })
+			-- Nothing grows inside a boulder; plants may overlap a little.
+			table.insert(
+				placed,
+				{ x = plant.X, z = plant.Z, r = if kind == "Boulder" then plant.Size else plant.Size / 2 }
+			)
 		end
 		table.move(placed, 1, #placed, #taken + 1, taken)
 	end

@@ -1414,6 +1414,7 @@ Tuning.Score = {
 		["Water tower"] = 300,
 		Helipad = 500, -- a run landing clean on a Downtown roof's helipad (ScoreService)
 		Pool = 300, -- a run coming down in a Downtown roof's pool (ScoreService)
+		["Mossy boulder"] = 200, -- crashing into one in Dino Valley's lagoon (Parks.Dino)
 		Lagoon = 300, -- a run coming down in Dino Valley's lagoon (ScoreService)
 		["Palm tree"] = 200,
 		Lava = 300, -- coming down in lava (ScoreService)
@@ -4770,12 +4771,12 @@ Tuning.Dino = {
 		},
 		Lake = { X = 800, Z = -1850, Radius = 220, Depth = 51 },
 		Bumps = {
-			Count = 50,
-			Gap = 70,
-			MinRadius = 20,
-			MaxRadius = 55,
+			Count = 120,
+			Gap = 45,
+			MinRadius = 14,
+			MaxRadius = 40,
 			MinHeight = 2,
-			MaxHeight = 8,
+			MaxHeight = 6,
 			Clear = 15,
 		},
 		-- The tall jungle trees (Jungle): a tree line along the edge with the
@@ -4827,12 +4828,39 @@ Tuning.Dino = {
 		Undergrowth = {
 			Seed = 73,
 			TrunkClear = 4,
+			-- Solid mossy rocks, Size the half width of the biggest, each in an
+			-- invisible hit box that pays a Mossy boulder target to a run that
+			-- crashes into it in the air (PropService, ScoreService).
+			Boulders = { Count = 45, Gap = 55, MinSize = 5, MaxSize = 11 },
 			TreeFerns = { Count = 60, Gap = 45, MinSize = 8, MaxSize = 12 },
 			Cycads = { Count = 70, Gap = 40, MinSize = 5, MaxSize = 8 },
 			Ferns = { Count = 550, Gap = 16, MinSize = 7, MaxSize = 14 },
 			Reeds = { Count = 160, Gap = 12, MinSize = 3, MaxSize = 5, Wet = 1.5, Dry = 1 },
 			LilyPads = { Count = 140, Gap = 9, MinSize = 2.5, MaxSize = 5.5, Shallow = 1.5 },
 			Vines = { Share = 0.6, MinLength = 15, MaxLength = 45, Reach = 0.7 },
+		},
+		-- Roots fanning out from the foot of a Share of the scattered jungle
+		-- trees, Count each, MinLength to MaxLength long and Thick across,
+		-- half sunk, rising toward the trunk. Solid, so they toss a car.
+		Roots = { Share = 0.5, Count = 3, MinLength = 8, MaxLength = 14, Thick = 2.4 },
+		-- Kicker ramps on the river's banks (Kickers): dirt launch pads Rise
+		-- degrees up that push a car up to Speed, and slow a faster one down
+		-- to it, so every hop across the river lands in its lane, low under
+		-- the leaf roof. Thick reaches down from the ramp's top to under the
+		-- ground at its lip.
+		Kickers = {
+			Count = 6,
+			From = 0.08,
+			To = 0.8,
+			Edge = 2,
+			Length = 16,
+			Width = 12,
+			Back = 40,
+			Landing = 40,
+			LaneClear = 6,
+			Rise = 20,
+			Speed = 115,
+			Thick = 8,
 		},
 	},
 }

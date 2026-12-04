@@ -40,6 +40,7 @@ local JUNGLE: Jungle.Tuning = {
 local T: Undergrowth.Tuning = {
 	Seed = 3,
 	TrunkClear = 4,
+	Boulders = { Count = 15, Gap = 50, MinSize = 6, MaxSize = 14 },
 	TreeFerns = { Count = 15, Gap = 40, MinSize = 8, MaxSize = 12 },
 	Cycads = { Count = 15, Gap = 40, MinSize = 5, MaxSize = 8 },
 	Ferns = { Count = 80, Gap = 22, MinSize = 5, MaxSize = 10 },
@@ -75,25 +76,37 @@ Check.test("the same seed grows the same plants", function()
 	end
 end)
 
-Check.test("ferns, tree ferns and cycads grow on dry ground inside the lagoon, clear of the trunks", function()
-	for _, kind: Undergrowth.Kind in { "Fern", "TreeFern", "Cycad" } do
-		local list = ofKind(kind)
-		Check.eq(#list >= 8, true, `{#list} of {kind}`)
-		for i, plant in list do
-			Check.eq(Lagoon.water(shape, plant.X, plant.Z), nil, `{kind} {i} dry`)
-			Check.eq(plant.X - plant.Size >= RECT.MinX and plant.X + plant.Size <= RECT.MaxX, true, `{kind} {i} across`)
-			Check.eq(plant.Z - plant.Size >= RECT.MinZ and plant.Z + plant.Size <= RECT.MaxZ, true, `{kind} {i} along`)
-			for _, tree in trees do
-				local d = math.sqrt((plant.X - tree.X) ^ 2 + (plant.Z - tree.Z) ^ 2)
-				Check.eq(d >= tree.Trunk / 2 + T.TrunkClear, true, `{kind} {i} in a trunk`)
+Check.test(
+	"boulders, ferns, tree ferns and cycads stand on dry ground inside the lagoon, clear of the trunks",
+	function()
+		for _, kind: Undergrowth.Kind in { "Boulder", "Fern", "TreeFern", "Cycad" } do
+			local list = ofKind(kind)
+			Check.eq(#list >= 8, true, `{#list} of {kind}`)
+			for i, plant in list do
+				Check.eq(Lagoon.water(shape, plant.X, plant.Z), nil, `{kind} {i} dry`)
+				Check.eq(
+					plant.X - plant.Size >= RECT.MinX and plant.X + plant.Size <= RECT.MaxX,
+					true,
+					`{kind} {i} across`
+				)
+				Check.eq(
+					plant.Z - plant.Size >= RECT.MinZ and plant.Z + plant.Size <= RECT.MaxZ,
+					true,
+					`{kind} {i} along`
+				)
+				for _, tree in trees do
+					local d = math.sqrt((plant.X - tree.X) ^ 2 + (plant.Z - tree.Z) ^ 2)
+					Check.eq(d >= tree.Trunk / 2 + T.TrunkClear, true, `{kind} {i} in a trunk`)
+				end
 			end
 		end
 	end
-end)
+)
 
 Check.test("sizes are in range", function()
 	for _, plant in plants() do
 		local K = ({
+			Boulder = T.Boulders,
 			Fern = T.Ferns,
 			TreeFern = T.TreeFerns,
 			Cycad = T.Cycads,
@@ -101,6 +114,33 @@ Check.test("sizes are in range", function()
 			LilyPad = T.LilyPads,
 		} :: any)[plant.Kind]
 		Check.eq(plant.Size >= K.MinSize and plant.Size <= K.MaxSize, true, `{plant.Kind} size {plant.Size}`)
+	end
+end)
+
+Check.test("nothing on the dry ground stands in a lane it is told to keep out of", function()
+	local lane = { AX = -100, AZ = -300, BX = -100, BZ = 300, Radius = 25 }
+	for i, plant in Undergrowth.plants(T, shape, trees, { lane }) do
+		if plant.Kind ~= "Reeds" and plant.Kind ~= "LilyPad" then
+			Check.eq(math.abs(plant.X - -100) >= 25, true, `{plant.Kind} {i} at {plant.X}`)
+		end
+	end
+end)
+
+Check.test("boulders come first, and nothing grows inside one", function()
+	local list = plants()
+	local boulders = {}
+	for _, plant in list do
+		if plant.Kind == "Boulder" then
+			table.insert(boulders, plant)
+		end
+	end
+	for _, plant in list do
+		if plant.Kind ~= "Boulder" and plant.Kind ~= "Reeds" and plant.Kind ~= "LilyPad" then
+			for _, boulder in boulders do
+				local d = math.sqrt((plant.X - boulder.X) ^ 2 + (plant.Z - boulder.Z) ^ 2)
+				Check.eq(d >= boulder.Size, true, `{plant.Kind} inside a boulder`)
+			end
+		end
 	end
 end)
 

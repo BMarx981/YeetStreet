@@ -129,6 +129,7 @@ local Guns = require(ReplicatedStorage.Guns)
 local Hammers = require(ReplicatedStorage.Hammers)
 local Impact = require(ReplicatedStorage.Impact)
 local Jungle = require(ReplicatedStorage.Jungle)
+local Kickers = require(ReplicatedStorage.Kickers)
 local Lagoon = require(ReplicatedStorage.Lagoon)
 local Leaderboard = require(ReplicatedStorage.Leaderboard)
 local MapLayout = require(ReplicatedStorage.MapLayout)
@@ -707,7 +708,11 @@ local function inLagoon(position: Vector3): boolean
 	return Wading.share(Lagoon.depthAt(lagoon, position.X, position.Y, position.Z), Tuning.Wading) > 0
 end
 
-local jungle = Jungle.trees(Tuning.Dino.Lagoon.Jungle :: any, lagoon.shape)
+local jungle = Jungle.trees(
+	Tuning.Dino.Lagoon.Jungle :: any,
+	lagoon.shape,
+	Kickers.lanes(Kickers.place(Tuning.Dino.Lagoon.Kickers :: any, lagoon.shape))
+)
 
 -- Whether a point is in the leaves of the lagoon's jungle trees.
 local function inLeaves(position: Vector3): boolean
