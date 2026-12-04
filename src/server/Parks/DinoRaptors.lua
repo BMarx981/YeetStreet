@@ -11,6 +11,9 @@
 -- each that survived one ("survived"). A player on foot a raptor pins is
 -- held still, unhurt, by anchoring their root part until it lets go.
 --
+-- More packs can be started in the same model with their own territory and
+-- cover (the lagoon's, Parks.Dino), numbered on from `firstPack`.
+--
 -- The server moves only one invisible part per raptor, Raptor<pack>_<raptor>,
 -- at the middle of its body, facing its way. Its Mode and Slot attributes
 -- say what it is doing and where it rides, its Bites attribute counts its
@@ -75,24 +78,27 @@ local function nameOf(thing: Instance): string
 	return if driver then driver.Name else thing.Name
 end
 
--- Starts `packs` packs in `model`, each at a start spot, hiding among
--- `covers` and roaming `territory`. `ground` is what they stand on.
+-- Starts a pack in `model` at each start spot, hiding among `covers` and
+-- roaming `territory`. `ground` is what they stand on. Packs are numbered
+-- from `firstPack`, 1 if not given.
 function DinoRaptors.start(
 	model: Model,
 	territory: Raptors.Territory,
 	covers: { Raptors.Cover },
 	starts: { Vector3 },
 	ground: { Instance },
-	floor: number
+	floor: number,
+	firstPack: number?
 )
 	local packs: { Raptors.Pack } = {}
 	local markers: { { Part } } = {}
+	local first = firstPack or 1
 	for p, start in starts do
 		local pack = Raptors.newPack(start.X, start.Z, 0)
 		table.insert(packs, pack)
 		local row = {}
 		for i in pack.raptors do
-			table.insert(row, marker(model, `Raptor{p}_{i}`))
+			table.insert(row, marker(model, `Raptor{first + p - 1}_{i}`))
 		end
 		table.insert(markers, row)
 	end
@@ -200,7 +206,7 @@ function DinoRaptors.start(
 			if not thing then
 				continue
 			end
-			local raptor = `Raptor {event.pack}.{event.raptor}`
+			local raptor = `Raptor {first + event.pack - 1}.{event.raptor}`
 			local pinning = event.slot == "pin" and thing:IsA("Model")
 			if event.kind == "latch" then
 				print(`{raptor} latched onto {nameOf(thing)} ({event.slot})`)

@@ -52,7 +52,8 @@
 -- trees, palms and boulders keep out of their lanes. Three Spinosauruses
 -- in swamp colors live in its water (LagoonSpinos), hunting like the
 -- valley's (DinoRex) but only near the water, sunk so only their sails show
--- while they swim; start starts them like the other creatures.
+-- while they swim; start starts them like the other creatures. Two more
+-- raptor packs hide in its ferns (DinoRaptors), keeping out of the water.
 -- The T-Rex, the pterodactyl and the raptors are started by start whenever
 -- a server starts, even when the park's parts were saved with the place.
 -- Numbers are in Tuning.Dino.
@@ -1429,7 +1430,12 @@ end
 -- each starting beside a mound but the last, which starts in a bush
 -- (DinoRaptors runs them).
 -- They stand on the floor and the mounds.
-local function buildRaptors(parent: Instance, rect: Scatter.Rect, keepOut: { Scatter.Line }, covers: { Raptors.Cover })
+local function buildRaptors(
+	parent: Instance,
+	rect: Scatter.Rect,
+	keepOut: { Scatter.Line },
+	covers: { Raptors.Cover }
+): Model
 	local model = Instance.new("Model")
 	model.Name = "Raptors"
 	-- Persistent, so streaming never takes them from a client.
@@ -1455,6 +1461,7 @@ local function buildRaptors(parent: Instance, rect: Scatter.Rect, keepOut: { Sca
 		end
 	end
 	DinoRaptors.start(model, { rect = rect, keepOut = keepOut }, covers, starts, ground, FLOOR)
+	return model
 end
 
 -- The plant eater NPCs roam the same ground as the T-Rex (DinoGrazers runs
@@ -2158,6 +2165,64 @@ local function buildLagoon(folder: Folder, area: MapLayout.Area)
 	model.Parent = folder
 end
 
+-- The lagoon's raptor packs, in the valley's Raptors model after its packs:
+-- each starts in the fern nearest its Start, hides in the ferns, roams the
+-- lagoon, and keeps out of the water. The ferns stand where Parks.Dino
+-- planted them (Undergrowth), worked out again from the same numbers.
+local function buildLagoonRaptors(model: Model, area: MapLayout.Area)
+	local LR = D.Lagoon.Raptors
+	local shape = Lagoon.shape(D.Lagoon :: any, Lagoon.rect(area))
+	local lanes = Kickers.lanes(Kickers.place(D.Lagoon.Kickers :: any, shape))
+	local trees = Jungle.trees(D.Lagoon.Jungle :: any, shape, lanes)
+	local covers: { Raptors.Cover } = {}
+	for _, plant in Undergrowth.plants(D.Lagoon.Undergrowth :: any, shape, trees, lanes) do
+		if plant.Kind == "Fern" then
+			table.insert(covers, {
+				x = area.X + plant.X,
+				z = area.Z + plant.Z,
+				heading = 0,
+				halfX = plant.Size,
+				halfZ = plant.Size,
+				bush = true,
+			})
+		end
+	end
+	local starts = {}
+	for _, spot in LR.Starts do
+		local x, z = area.X + spot.X, area.Z + spot.Z
+		local best, bestDistance = nil, math.huge
+		for _, cover in covers do
+			local distance = (cover.x - x) ^ 2 + (cover.z - z) ^ 2
+			if distance < bestDistance then
+				best, bestDistance = cover, distance
+			end
+		end
+		if best then
+			table.insert(starts, Vector3.new(best.x, FLOOR, best.z))
+		end
+	end
+	local rect = shape.rect
+	local keepOut = {}
+	for _, line in Lagoon.waterLines(shape, 0) do
+		table.insert(keepOut, {
+			AX = line.AX + area.X,
+			AZ = line.AZ + area.Z,
+			BX = line.BX + area.X,
+			BZ = line.BZ + area.Z,
+			Radius = line.Radius,
+		})
+	end
+	DinoRaptors.start(model, {
+		rect = {
+			MinX = rect.MinX + area.X,
+			MaxX = rect.MaxX + area.X,
+			MinZ = rect.MinZ + area.Z,
+			MaxZ = rect.MaxZ + area.Z,
+		},
+		keepOut = keepOut,
+	}, covers, starts, { workspace.Terrain }, FLOOR, D.Raptors.Packs + 1)
+end
+
 -- The lagoon's Spinosauruses (LagoonSpinos), hunting with the valley
 -- Spinosaurus's numbers, each in its own colors (DinoNpcLook).
 local function buildLagoonSpinos(parent: Instance, area: MapLayout.Area)
@@ -2237,10 +2302,11 @@ function DinoPark.start(folder: Folder, area: MapLayout.Area)
 	local layout: Layout = HttpService:JSONDecode(json)
 	buildRex(folder, area, layout.trees, layout.keepOut)
 	buildPtero(folder, layout.trees, layout.keepOut, CFrame.new(table.unpack(layout.perch)))
-	buildRaptors(folder, layout.trees, layout.raptorKeepOut, layout.covers)
+	local raptors = buildRaptors(folder, layout.trees, layout.raptorKeepOut, layout.covers)
 	buildGrazers(folder, area, layout.trees, layout.keepOut)
 	buildSpino(folder, area, layout.trees, layout.keepOut)
 	buildLagoonSpinos(folder, area)
+	buildLagoonRaptors(raptors, area)
 end
 
 -- Pieces a saved park can have rebuilt in place (ParkFreeze.patch).
@@ -2310,7 +2376,17 @@ DinoPark.patches = {
 function DinoPark.fingerprint(): string
 	return Fingerprint.of(
 		D :: any,
-		{ "Rex", "Raptors", "Grazers", "Spino", "Lagoon.Spinos", "Volcano.Watch", "Volcano.Smoke", "Volcano.Eruption" }
+		{
+			"Rex",
+			"Raptors",
+			"Grazers",
+			"Spino",
+			"Lagoon.Spinos",
+			"Lagoon.Raptors",
+			"Volcano.Watch",
+			"Volcano.Smoke",
+			"Volcano.Eruption",
+		}
 	)
 end
 

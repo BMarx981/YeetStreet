@@ -4904,6 +4904,16 @@ Tuning.Dino = {
 				},
 			},
 		},
+		-- Raptor packs that hide in the lagoon's ferns, hunting like the
+		-- valley's with its numbers (Tuning.Dino.Raptors), each starting in
+		-- the fern nearest its Start (the park's space). Only used while the
+		-- game runs.
+		Raptors = {
+			Starts = {
+				{ X = -650, Z = -1950 },
+				{ X = 350, Z = -1450 },
+			},
+		},
 	},
 }
 
