@@ -5,15 +5,25 @@
 -- (so a bush bursts as raptors run out of it), each leafy ball swinging
 -- about the bush's foot on its own beat, and lets them settle once it is
 -- gone (Bush). Only for looks: the server never moves them.
+-- The lagoon's plants, tagged Rustles (Parks.Dino), rustle the same way.
+-- There are many, so they are filed by where they stand (SpotGrid) as they
+-- stream in, and only those near a car or a raptor, or still settling, are
+-- looked at each step.
 -- Numbers are in Tuning.Dino.Bushes.Rustle.
 
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Bush = require(ReplicatedStorage.Bush)
+local SpotGrid = require(ReplicatedStorage.SpotGrid)
 local Tuning = require(ReplicatedStorage.Tuning)
 
 local B = Tuning.Dino.Bushes
+
+local TAG = "Rustles"
+local CELL = 40 -- studs across each cell the tagged plants are filed in
+local REACH = 16 -- past the widest tagged plant's Radius
 
 type State = {
 	foot: CFrame,
@@ -90,6 +100,25 @@ local lastAt: { [BasePart]: Vector3 } = setmetatable({}, { __mode = "k" }) :: an
 local moved: { BasePart } = {}
 local to: { CFrame } = {}
 
+-- The tagged plants, by where they stand, and those still settling.
+local grid = SpotGrid.new(CELL)
+local settling: { [Model]: boolean } = {}
+local function file(instance: Instance)
+	if instance:IsA("Model") then
+		local foot = instance.WorldPivot.Position
+		SpotGrid.add(grid, instance, foot.X, foot.Z)
+	end
+end
+CollectionService:GetInstanceAddedSignal(TAG):Connect(file)
+CollectionService:GetInstanceRemovedSignal(TAG):Connect(function(instance: Instance)
+	SpotGrid.remove(grid, instance)
+	settling[instance :: Model] = nil
+	states[instance :: Model] = nil
+end)
+for _, instance in CollectionService:GetTagged(TAG) do
+	file(instance)
+end
+
 RunService.Heartbeat:Connect(function(dt: number)
 	local movers: { Mover } = {}
 	for _, car in carsFolder:GetChildren() do
@@ -112,16 +141,14 @@ RunService.Heartbeat:Connect(function(dt: number)
 	local now = workspace:GetServerTimeNow()
 	table.clear(moved)
 	table.clear(to)
-	for _, model in bushes:GetChildren() do
-		if not model:IsA("Model") then
-			continue
-		end
+	-- Returns whether the plant is still moving.
+	local function rustle(model: Model): boolean
 		local state = stateOf(model)
 		local speed = speedInside(state, movers)
 		local was = state.level
 		state.level = Bush.rustle(was, speed ~= nil, speed or 0, dt, B.Rustle)
 		if was == 0 and state.level == 0 then
-			continue
+			return false
 		end
 		for i, part in state.parts do
 			local pitch = Bush.sway(state.level, now, state.phase + i * 0.7, B.Rustle)
@@ -129,6 +156,21 @@ RunService.Heartbeat:Connect(function(dt: number)
 			table.insert(moved, part)
 			table.insert(to, state.foot * CFrame.Angles(pitch, 0, roll) * state.rest[i])
 		end
+		return state.level > 0
+	end
+	for _, model in bushes:GetChildren() do
+		if model:IsA("Model") then
+			rustle(model)
+		end
+	end
+	local near: { [Model]: boolean } = table.clone(settling)
+	for _, mover in movers do
+		for _, model in SpotGrid.near(grid, mover.position.X, mover.position.Z, REACH) do
+			near[model] = true
+		end
+	end
+	for model in near do
+		settling[model] = if model.Parent and rustle(model) then true else nil
 	end
 	if #moved > 0 then
 		workspace:BulkMoveTo(moved, to, Enum.BulkMoveMode.FireCFrameChanged)

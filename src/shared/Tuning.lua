@@ -4820,6 +4820,20 @@ Tuning.Dino = {
 			Clear = 6,
 			TreeClear = 20,
 		},
+		-- Plants under the jungle trees (Undergrowth), only for looks: cars
+		-- drive through them, and each client rustles the ferns, tree ferns,
+		-- cycads and reeds as a car moves through (BushRustle, with
+		-- Tuning.Dino.Bushes.Rustle). Size is how far each reaches out.
+		Undergrowth = {
+			Seed = 73,
+			TrunkClear = 4,
+			TreeFerns = { Count = 60, Gap = 45, MinSize = 8, MaxSize = 12 },
+			Cycads = { Count = 70, Gap = 40, MinSize = 5, MaxSize = 8 },
+			Ferns = { Count = 550, Gap = 16, MinSize = 7, MaxSize = 14 },
+			Reeds = { Count = 160, Gap = 12, MinSize = 3, MaxSize = 5, Wet = 1.5, Dry = 1 },
+			LilyPads = { Count = 140, Gap = 9, MinSize = 2.5, MaxSize = 5.5, Shallow = 1.5 },
+			Vines = { Share = 0.6, MinLength = 15, MaxLength = 45, Reach = 0.7 },
+		},
 	},
 }
 

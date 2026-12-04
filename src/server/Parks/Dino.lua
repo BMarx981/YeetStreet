@@ -40,7 +40,11 @@
 -- gaps to drive in through, and all over it, their crowns joining into a
 -- leaf roof. Trunks and branches are solid; the leaves are only for looks,
 -- and each car's game drags it down in them (CarController). Shorter palms
--- stand under the roof, knockable like the valley's.
+-- stand under the roof, knockable like the valley's. Under them grows the
+-- undergrowth (Undergrowth): ferns, tree ferns, cycads, reeds at the water's
+-- edge, lily pads on the water and vines from the crowns, all only for
+-- looks. The plants that rustle are tagged Rustles, with their foot as the
+-- pivot and a Radius, and each client shakes them as cars pass (BushRustle).
 -- The T-Rex, the pterodactyl and the raptors are started by start whenever
 -- a server starts, even when the park's parts were saved with the place.
 -- Numbers are in Tuning.Dino.
@@ -59,6 +63,7 @@ local Mound = require(ReplicatedStorage.Mound)
 local Railway = require(ReplicatedStorage.Railway)
 local Raptors = require(ReplicatedStorage.Raptors)
 local Rng = require(ReplicatedStorage.Rng)
+local Undergrowth = require(ReplicatedStorage.Undergrowth)
 local Scatter = require(ReplicatedStorage.Scatter)
 local Spire = require(ReplicatedStorage.Spire)
 local Tuning = require(ReplicatedStorage.Tuning)
@@ -110,6 +115,15 @@ local LAGOON_GROUND_COLORS = {
 local JUNGLE_BARK_COLORS = { Color3.fromRGB(74, 58, 42), Color3.fromRGB(88, 70, 50) }
 local JUNGLE_LEAF_COLORS = { Color3.fromRGB(38, 92, 40), Color3.fromRGB(48, 108, 44), Color3.fromRGB(32, 80, 36) }
 local JUNGLE_TOP_COLORS = { Color3.fromRGB(62, 128, 52), Color3.fromRGB(56, 118, 46) }
+local FERN_COLORS = { Color3.fromRGB(70, 140, 56), Color3.fromRGB(86, 156, 62), Color3.fromRGB(60, 126, 50) }
+local CYCAD_COLORS = { Color3.fromRGB(44, 98, 48), Color3.fromRGB(52, 110, 54) }
+local CYCAD_TRUNK_COLOR = Color3.fromRGB(92, 78, 58)
+local TREE_FERN_TRUNK_COLOR = Color3.fromRGB(70, 52, 38)
+local REED_COLORS = { Color3.fromRGB(112, 140, 70), Color3.fromRGB(128, 150, 78) }
+local CATTAIL_COLOR = Color3.fromRGB(96, 62, 36)
+local LILY_PAD_COLORS = { Color3.fromRGB(58, 120, 52), Color3.fromRGB(70, 134, 58) }
+local LILY_FLOWER_COLOR = Color3.fromRGB(240, 160, 200)
+local VINE_COLOR = Color3.fromRGB(44, 86, 40)
 
 -- Planks are this much longer than their chord so the seams stay closed.
 local OVERLAP = 0.4
@@ -1759,8 +1773,156 @@ local function buildJungleTree(
 	model.Parent = parent
 end
 
--- The lagoon's jungle: its tall trees (Jungle), and shorter palms under the
--- leaf roof, clear of the trees and the water.
+-- A plant of the undergrowth: only for looks, casting no shadow.
+local function leaf(parent: Instance, name: string, size: Vector3, cframe: CFrame, color: Color3): Part
+	local part = decoration(parent, name, size, cframe, color)
+	part.CastShadow = false
+	return part
+end
+
+-- A flat blade from `from` to `to`, `width` wide.
+local function blade(parent: Instance, name: string, from: Vector3, to: Vector3, width: number, color: Color3): Part
+	return leaf(parent, name, Vector3.new(width, 0.3, (to - from).Magnitude), CFrame.lookAt((from + to) / 2, to), color)
+end
+
+-- Blades round `center`, each `length` long, tilted `rise` (radians) up
+-- from level, starting `turn` round.
+local function rosette(
+	parent: Instance,
+	center: Vector3,
+	count: number,
+	length: number,
+	width: number,
+	rise: number,
+	turn: number,
+	colors: { Color3 }
+)
+	for k = 1, count do
+		local angle = turn + k * 2 * math.pi / count
+		local out = Vector3.new(math.cos(angle), 0, math.sin(angle)) * math.cos(rise) + Vector3.yAxis * math.sin(rise)
+		blade(parent, "Frond", center, center + out * length, width, colors[k % #colors + 1])
+	end
+end
+
+local FERN_FRONDS = 6
+local TREE_FERN_FRONDS = 6
+local CYCAD_FRONDS = 7
+local REED_STALKS = 4
+
+-- One plant at `base` (its foot, on the ground or the water).
+local function buildPlant(parent: Instance, plant: Undergrowth.Plant, base: Vector3, random: Random)
+	local s = plant.Size
+	if plant.Kind == "LilyPad" then
+		local pad = leaf(
+			parent,
+			"LilyPad",
+			Vector3.new(0.2, 2 * s, 2 * s),
+			CFrame.new(base + Vector3.new(0, 0.1, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			LILY_PAD_COLORS[random:NextInteger(1, #LILY_PAD_COLORS)]
+		)
+		pad.Shape = Enum.PartType.Cylinder
+		if random:NextNumber() < 0.25 then
+			leaf(
+				parent,
+				"Flower",
+				Vector3.new(1.2, 0.8, 1.2),
+				CFrame.new(base + Vector3.new(0, 0.6, 0)),
+				LILY_FLOWER_COLOR
+			)
+		end
+		return
+	end
+
+	local model = Instance.new("Model")
+	model.Name = plant.Kind
+	-- Streams in whole, so a client never rustles half a plant.
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	local turn = plant.Turn
+	if plant.Kind == "Fern" then
+		rosette(model, base, FERN_FRONDS, s, 0.35 * s, math.rad(28), turn, FERN_COLORS)
+	elseif plant.Kind == "TreeFern" then
+		local height = 2.2 * s
+		local trunk = leaf(
+			model,
+			"Trunk",
+			Vector3.new(1.8, height, 1.8),
+			CFrame.new(base + Vector3.new(0, height / 2, 0)),
+			TREE_FERN_TRUNK_COLOR
+		)
+		trunk.Material = Enum.Material.Wood
+		rosette(
+			model,
+			base + Vector3.new(0, height, 0),
+			TREE_FERN_FRONDS,
+			1.3 * s,
+			0.32 * s,
+			math.rad(-20),
+			turn,
+			FERN_COLORS
+		)
+	elseif plant.Kind == "Cycad" then
+		local height = 0.5 * s
+		local trunk = leaf(
+			model,
+			"Trunk",
+			Vector3.new(2.5, height, 2.5),
+			CFrame.new(base + Vector3.new(0, height / 2, 0)) * CFrame.Angles(0, turn, 0),
+			CYCAD_TRUNK_COLOR
+		)
+		trunk.Material = Enum.Material.Slate
+		rosette(model, base + Vector3.new(0, height, 0), CYCAD_FRONDS, s, 0.22 * s, math.rad(45), turn, CYCAD_COLORS)
+	else
+		for k = 1, REED_STALKS do
+			local angle = turn + k * 2 * math.pi / REED_STALKS
+			local foot = base + Vector3.new(math.cos(angle), 0, math.sin(angle)) * random:NextNumber(0.3, 1.2)
+			local height = 2 * s * random:NextNumber(0.8, 1.1)
+			local lean = Vector3.new(math.cos(angle), 0, math.sin(angle)) * random:NextNumber(0.3, 1.2)
+			local top = foot + Vector3.new(0, height, 0) + lean
+			blade(model, "Stalk", foot, top, 0.3, REED_COLORS[k % #REED_COLORS + 1])
+			if k <= 2 then
+				leaf(
+					model,
+					"Cattail",
+					Vector3.new(0.7, 1.6, 0.7),
+					CFrame.lookAt(top, top + (top - foot)) * CFrame.Angles(math.rad(90), 0, 0),
+					CATTAIL_COLOR
+				)
+			end
+		end
+	end
+	model.WorldPivot = CFrame.new(base)
+	model:SetAttribute("Radius", s)
+	CollectionService:AddTag(model, "Rustles")
+	model.Parent = parent
+end
+
+-- The undergrowth (Undergrowth): every plant on the ground or the water,
+-- and vines hanging from under the crowns of `trees`.
+local function buildUndergrowth(parent: Instance, area: MapLayout.Area, shape: Lagoon.Shape, trees: { Jungle.Tree })
+	local U = D.Lagoon.Undergrowth
+	local folder = Instance.new("Folder")
+	folder.Name = "Undergrowth"
+	local random = Random.new(U.Seed)
+	local surface = FLOOR + D.Lagoon.Surface
+	for _, plant in Undergrowth.plants(U :: any, shape, trees) do
+		local y = if plant.Kind == "LilyPad" then surface else FLOOR + Lagoon.height(shape, plant.X, plant.Z)
+		buildPlant(folder, plant, Vector3.new(area.X + plant.X, y, area.Z + plant.Z), random)
+	end
+	for _, vine in Undergrowth.vines(U :: any, trees, D.Lagoon.Jungle.CrownThick) do
+		local top = Vector3.new(area.X + vine.X, FLOOR + vine.Top, area.Z + vine.Z)
+		leaf(
+			folder,
+			"Vine",
+			Vector3.new(0.4, vine.Length, 0.4),
+			CFrame.new(top - Vector3.new(0, vine.Length / 2, 0)),
+			VINE_COLOR
+		)
+	end
+	folder.Parent = parent
+end
+
+-- The lagoon's jungle: its tall trees (Jungle), shorter palms under the
+-- leaf roof, clear of the trees and the water, and the undergrowth.
 local function buildJungle(parent: Instance, area: MapLayout.Area, shape: Lagoon.Shape)
 	local J, P = D.Lagoon.Jungle, D.Lagoon.Palms
 	local model = Instance.new("Model")
@@ -1790,6 +1952,7 @@ local function buildJungle(parent: Instance, area: MapLayout.Area, shape: Lagoon
 		buildPalm(palms, area.X + spot.x, area.Z + spot.z, rng, P.MinHeight, floor)
 	end
 	palms.Parent = model
+	buildUndergrowth(model, area, shape, trees)
 	model.Parent = parent
 end
 
