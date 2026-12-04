@@ -4,13 +4,22 @@
 -- a rectangle on the ground (X and Z are its center, Width runs along X and
 -- Depth along Z) with an arrival point where the teleport menu puts a car.
 -- Heading is the arriving car's facing in degrees: 0 faces -Z, positive turns
--- left. The layout itself lives in Tuning.Map. Pure, see InputAxes.
+-- left. An area may have an Annex, a second rectangle that is part of it,
+-- such as Dino Valley's lagoon. The layout itself lives in Tuning.Map. Pure,
+-- see InputAxes.
 
 local MapLayout = {}
 
 -- "Hub" and "Park" areas are teleport stops; "Open" keeps ground clear, such
 -- as the long jump's landing field.
 export type Kind = "Hub" | "Park" | "Open"
+
+export type Rect = {
+	X: number,
+	Z: number,
+	Width: number,
+	Depth: number,
+}
 
 export type Area = {
 	Id: string,
@@ -23,6 +32,7 @@ export type Area = {
 	ArriveX: number,
 	ArriveZ: number,
 	Heading: number,
+	Annex: Rect?,
 }
 
 export type Bounds = {
@@ -32,16 +42,37 @@ export type Bounds = {
 	MaxZ: number,
 }
 
--- Whether the two areas come closer than `gap` studs.
-function MapLayout.overlaps(a: Area, b: Area, gap: number): boolean
+-- The area's rectangles: its own, then its annex if it has one.
+local function rects(a: Area): { Rect }
+	return if a.Annex then { a :: Rect, a.Annex } else { a :: Rect }
+end
+
+local function rectsOverlap(a: Rect, b: Rect, gap: number): boolean
 	local apartX = math.abs(a.X - b.X) - (a.Width + b.Width) / 2
 	local apartZ = math.abs(a.Z - b.Z) - (a.Depth + b.Depth) / 2
 	return apartX < gap and apartZ < gap
 end
 
--- Whether the point is inside the area or on its edge.
+-- Whether the two areas, annexes included, come closer than `gap` studs.
+function MapLayout.overlaps(a: Area, b: Area, gap: number): boolean
+	for _, ra in rects(a) do
+		for _, rb in rects(b) do
+			if rectsOverlap(ra, rb, gap) then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- Whether the point is inside the area or its annex, or on an edge.
 function MapLayout.contains(a: Area, x: number, z: number): boolean
-	return math.abs(x - a.X) <= a.Width / 2 and math.abs(z - a.Z) <= a.Depth / 2
+	for _, r in rects(a) do
+		if math.abs(x - r.X) <= r.Width / 2 and math.abs(z - r.Z) <= r.Depth / 2 then
+			return true
+		end
+	end
+	return false
 end
 
 -- The first area the point is in, or nil between areas.
@@ -74,11 +105,21 @@ function MapLayout.find(areas: { Area }, id: string): Area?
 	return nil
 end
 
+local function insideRect(r: Rect, bounds: Bounds): boolean
+	return r.X - r.Width / 2 >= bounds.MinX
+		and r.X + r.Width / 2 <= bounds.MaxX
+		and r.Z - r.Depth / 2 >= bounds.MinZ
+		and r.Z + r.Depth / 2 <= bounds.MaxZ
+end
+
+-- Whether every rectangle of the area is inside `bounds`.
 local function inside(a: Area, bounds: Bounds): boolean
-	return a.X - a.Width / 2 >= bounds.MinX
-		and a.X + a.Width / 2 <= bounds.MaxX
-		and a.Z - a.Depth / 2 >= bounds.MinZ
-		and a.Z + a.Depth / 2 <= bounds.MaxZ
+	for _, r in rects(a) do
+		if not insideRect(r, bounds) then
+			return false
+		end
+	end
+	return true
 end
 
 -- Everything wrong with the layout, one line each: repeated ids, areas

@@ -2103,6 +2103,9 @@ Tuning.Map = {
 			ArriveX = -2800,
 			ArriveZ = -3490, -- behind the brontosaurus's tail, facing up it
 			Heading = -42,
+			-- The lagoon, behind the volcano out to the map's south edge
+			-- (Tuning.Dino.Lagoon).
+			Annex = { X = -1750, Z = -6450, Width = 2300, Depth = 1100 },
 		},
 		{
 			Id = "Silo",
@@ -4734,6 +4737,44 @@ Tuning.Dino = {
 			SnapMinPitch = 0.75,
 			SnapMaxPitch = 0.9,
 			Hearing = 300,
+		},
+	},
+	-- The lagoon (Lagoon), a jungle on the park's annex behind the volcano
+	-- (Tuning.Map), its ground sculpted in Roblox terrain. Points are in the
+	-- park's space, like the rest of Tuning.Dino. A shallow river winds from
+	-- a spring behind the volcano east into a deep round lake; Surface is
+	-- the water's top, below the grass, so the river is Depth + Surface
+	-- deep and the lake Depth + Surface in the middle. Bare ground runs Shore
+	-- studs back from the water. Bumps are scattered on the dry ground, their
+	-- feet Clear of the water.
+	Lagoon = {
+		Seed = 61,
+		Surface = -1,
+		Shore = 14,
+		River = {
+			Points = {
+				{ X = -760, Z = -1360 },
+				{ X = -560, Z = -1560 },
+				{ X = -280, Z = -1470 },
+				{ X = -20, Z = -1720 },
+				{ X = 260, Z = -1640 },
+				{ X = 500, Z = -1800 },
+				{ X = 800, Z = -1850 },
+			},
+			Step = 20,
+			BedHalf = 18,
+			Bank = 14,
+			Depth = 5,
+		},
+		Lake = { X = 800, Z = -1850, Radius = 220, Depth = 51 },
+		Bumps = {
+			Count = 50,
+			Gap = 70,
+			MinRadius = 20,
+			MaxRadius = 55,
+			MinHeight = 2,
+			MaxHeight = 8,
+			Clear = 15,
 		},
 	},
 }

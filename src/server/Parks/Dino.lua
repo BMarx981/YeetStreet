@@ -32,6 +32,10 @@
 -- side of one launched off its top. Bushes are scattered over the same
 -- ground on their own; cars drive through them and each client rustles
 -- them (BushRustle).
+-- Behind the volcano, on the park's annex (Tuning.Map), is the lagoon
+-- (Lagoon): ground sculpted in terrain, cut out of the map's ground tiles,
+-- with a shallow river winding into a deep lake. Its water is only for
+-- looks, so cars drive through the river and down under the lake.
 -- The T-Rex, the pterodactyl and the raptors are started by start whenever
 -- a server starts, even when the park's parts were saved with the place.
 -- Numbers are in Tuning.Dino.
@@ -43,8 +47,10 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Bronto = require(ReplicatedStorage.Bronto)
 local Fingerprint = require(ReplicatedStorage.Fingerprint)
+local Lagoon = require(ReplicatedStorage.Lagoon)
 local MapLayout = require(ReplicatedStorage.MapLayout)
 local Mound = require(ReplicatedStorage.Mound)
+local Railway = require(ReplicatedStorage.Railway)
 local Raptors = require(ReplicatedStorage.Raptors)
 local Rng = require(ReplicatedStorage.Rng)
 local Scatter = require(ReplicatedStorage.Scatter)
@@ -86,6 +92,15 @@ local BUSH_COLORS = { Color3.fromRGB(52, 98, 44), Color3.fromRGB(64, 112, 50), C
 local ROCK_COLORS = { Color3.fromRGB(62, 56, 54), Color3.fromRGB(78, 68, 62), Color3.fromRGB(92, 74, 60) }
 local CAUSEWAY_COLOR = Color3.fromRGB(110, 96, 84)
 local LAVA_COLOR = Color3.fromRGB(255, 96, 24)
+-- The lagoon: murky green water you can barely see into, and the terrain's
+-- colors for its ground (Workspace.Terrain, shared by all its terrain).
+local LAGOON_WATER_COLOR = Color3.fromRGB(52, 92, 72)
+local LAGOON_WATER_TRANSPARENCY = 0.15
+local LAGOON_GROUND_COLORS = {
+	Grass = Color3.fromRGB(78, 118, 52),
+	Ground = Color3.fromRGB(102, 84, 58),
+	Mud = Color3.fromRGB(70, 58, 42),
+}
 
 -- Planks are this much longer than their chord so the seams stay closed.
 local OVERLAP = 0.4
@@ -1475,6 +1490,210 @@ local function buildPtero(parent: Instance, rect: Scatter.Rect, keepOut: { Scatt
 	DinoPtero.start(model, territory, perch)
 end
 
+-- The lagoon's rectangle in the park's space, from the area's annex.
+local function lagoonRect(area: MapLayout.Area): Scatter.Rect
+	local annex = assert(area.Annex, "Dino: the area has no Annex for the lagoon")
+	return {
+		MinX = annex.X - annex.Width / 2 - area.X,
+		MaxX = annex.X + annex.Width / 2 - area.X,
+		MinZ = annex.Z - annex.Depth / 2 - area.Z,
+		MaxZ = annex.Z + annex.Depth / 2 - area.Z,
+	}
+end
+
+-- Cuts the lagoon (world, seen from above) out of TestPark's ground tiles,
+-- leaving the pieces around it, so the terrain shows through.
+local function cutLagoonGround(hole: Railway.Rect)
+	local testPark = workspace:FindFirstChild("TestPark")
+	local ground = testPark and testPark:FindFirstChild("Ground")
+	if not ground then
+		warn("Dino: no TestPark.Ground found; the lagoon's ground tiles were not cut")
+		return
+	end
+	for _, part in ground:GetChildren() do
+		if not part:IsA("BasePart") then
+			continue
+		end
+		local p, s = part.Position, part.Size
+		local rect = { x1 = p.X - s.X / 2, x2 = p.X + s.X / 2, z1 = p.Z - s.Z / 2, z2 = p.Z + s.Z / 2 }
+		local pieces = Railway.cut(rect, { hole })
+		if #pieces == 1 and pieces[1] == rect then
+			continue
+		end
+		for _, piece in pieces do
+			local copy = part:Clone()
+			copy.Size = Vector3.new(piece.x2 - piece.x1, s.Y, piece.z2 - piece.z1)
+			copy.CFrame = CFrame.new((piece.x1 + piece.x2) / 2, p.Y, (piece.z1 + piece.z2) / 2)
+			copy.Parent = part.Parent
+		end
+		part:Destroy()
+	end
+end
+
+-- Sculpts the lagoon's ground in terrain, filling its whole rectangle from
+-- under the lake's bed up to its bumps. Each voxel column is filled
+-- up to the ground's height there. Roblox puts the surface half a voxel
+-- above the column's full voxels, plus a voxel times the fill of the one on
+-- top (measured in Studio), so each voxel is filled from half a voxel up. A
+-- chunk at a time, waiting between them.
+local VOXEL = 4
+local LAGOON_CHUNK = 64 -- voxels along each side of a chunk
+local LAGOON_TUCK = -0.5 -- the terrain's top past the lagoon's edge, under the floor
+local LAGOON_TUCK_WIDTH = 4 * VOXEL
+local function sculptLagoon(area: MapLayout.Area, shape: Lagoon.Shape, rect: Scatter.Rect)
+	local L, B = D.Lagoon, D.Lagoon.Bumps
+	local terrain = workspace.Terrain
+	for name, color in LAGOON_GROUND_COLORS do
+		terrain:SetMaterialColor((Enum.Material :: any)[name], color)
+	end
+	local bottom = math.floor((FLOOR - L.Lake.Depth - VOXEL) / VOXEL) * VOXEL
+	-- Bumps can overlap, so leave room for two on top of each other.
+	local top = math.ceil((FLOOR + 2 * B.MaxHeight + VOXEL) / VOXEL) * VOXEL
+	-- A few voxels past the rectangle all round, just under the floor and
+	-- tiles beside it, so the terrain doesn't round off down at its edge, and
+	-- far off, where it is drawn coarser, no sky shows through at the seam.
+	local x0 = math.floor((area.X + rect.MinX) / VOXEL) * VOXEL - LAGOON_TUCK_WIDTH
+	local x1 = math.ceil((area.X + rect.MaxX) / VOXEL) * VOXEL + LAGOON_TUCK_WIDTH
+	local z0 = math.floor((area.Z + rect.MinZ) / VOXEL) * VOXEL - LAGOON_TUCK_WIDTH
+	local z1 = math.ceil((area.Z + rect.MaxZ) / VOXEL) * VOXEL + LAGOON_TUCK_WIDTH
+	local layers = (top - bottom) / VOXEL
+	for cx = x0, x1 - 1, LAGOON_CHUNK * VOXEL do
+		for cz = z0, z1 - 1, LAGOON_CHUNK * VOXEL do
+			local across = math.min(LAGOON_CHUNK, (x1 - cx) / VOXEL)
+			local along = math.min(LAGOON_CHUNK, (z1 - cz) / VOXEL)
+			local materials, occupancy = {}, {}
+			for i = 1, across do
+				materials[i], occupancy[i] = {}, {}
+				for j = 1, layers do
+					materials[i][j], occupancy[i][j] = {}, {}
+				end
+				for k = 1, along do
+					-- The column's middle, in the park's space.
+					local x = cx + (i - 0.5) * VOXEL - area.X
+					local z = cz + (k - 0.5) * VOXEL - area.Z
+					local inside = x > rect.MinX and x < rect.MaxX and z > rect.MinZ and z < rect.MaxZ
+					local surface = if inside then FLOOR + Lagoon.height(shape, x, z) else LAGOON_TUCK
+					local material = if inside
+						then (Enum.Material :: any)[Lagoon.material(shape, x, z)]
+						else Enum.Material.Grass
+					for j = 1, layers do
+						local filled = math.clamp((surface - (bottom + (j - 1) * VOXEL)) / VOXEL - 0.5, 0, 1)
+						materials[i][j][k] = if filled > 0 then material else Enum.Material.Air
+						occupancy[i][j][k] = filled
+					end
+				end
+			end
+			local region =
+				Region3.new(Vector3.new(cx, bottom, cz), Vector3.new(cx + across * VOXEL, top, cz + along * VOXEL))
+			terrain:WriteVoxels(region, VOXEL, materials, occupancy)
+			task.wait()
+		end
+	end
+end
+
+-- Murky water, only for looks: cars drive into it and under it.
+local function water(part: BasePart)
+	part.Color = LAGOON_WATER_COLOR
+	part.Transparency = LAGOON_WATER_TRANSPARENCY
+	part.Material = Enum.Material.SmoothPlastic
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.CastShadow = false
+end
+
+-- The water's top: one round slab over the lake, and a strip of flat
+-- triangles along the river as wide as its banks, ending at the lake's rim
+-- a little lower, so any sliver where the two meet shows the lake's. The
+-- ground hides the strip's edges.
+local WATER_THICKNESS = 0.1 -- thin, so the wedges' sides barely show through the water
+local RIVER_UNDER_LAKE = 0.1
+local function buildLagoonWater(parent: Instance, area: MapLayout.Area, shape: Lagoon.Shape)
+	local L, R = D.Lagoon, D.Lagoon.River
+	local model = Instance.new("Model")
+	model.Name = "Water"
+
+	local lake = Instance.new("Part")
+	lake.Name = "Lake"
+	lake.Anchored = true
+	lake.Shape = Enum.PartType.Cylinder
+	lake.Size = Vector3.new(WATER_THICKNESS, 2 * L.Lake.Radius, 2 * L.Lake.Radius)
+	lake.CFrame = at(area, L.Lake.X, L.Surface - WATER_THICKNESS / 2, L.Lake.Z) * CFrame.Angles(0, 0, math.rad(90))
+	water(lake)
+	lake.Parent = model
+
+	local half = R.BedHalf + R.Bank
+	-- The river's path up to where it meets the lake, cut where the strip's
+	-- end corners land on the lake's rim, so the two hardly overlap.
+	local L0 = L.Lake
+	local stop = math.sqrt(L0.Radius ^ 2 - half ^ 2)
+	local function fromLake(p: Lagoon.Point): number
+		return math.sqrt((p.X - L0.X) ^ 2 + (p.Z - L0.Z) ^ 2)
+	end
+	local path: { Lagoon.Point } = {}
+	for i, p in shape.river do
+		if fromLake(p) >= stop then
+			table.insert(path, p)
+			continue
+		end
+		local a = shape.river[i - 1]
+		if a then
+			-- Halve the step until the crossing is found closely enough.
+			local outside, inside = 0, 1
+			for _ = 1, 20 do
+				local t = (outside + inside) / 2
+				local q = { X = a.X + (p.X - a.X) * t, Z = a.Z + (p.Z - a.Z) * t }
+				if fromLake(q) >= stop then
+					outside = t
+				else
+					inside = t
+				end
+			end
+			table.insert(path, { X = a.X + (p.X - a.X) * outside, Z = a.Z + (p.Z - a.Z) * outside })
+		end
+		break
+	end
+	local function edges(i: number): (Vector3, Vector3)
+		local before, after = path[math.max(i - 1, 1)], path[math.min(i + 1, #path)]
+		local dx, dz = after.X - before.X, after.Z - before.Z
+		local length = math.sqrt(dx * dx + dz * dz)
+		local nx, nz = -dz / length * half, dx / length * half
+		local y = L.Surface - RIVER_UNDER_LAKE
+		return at(area, path[i].X + nx, y, path[i].Z + nz).Position,
+			at(area, path[i].X - nx, y, path[i].Z - nz).Position
+	end
+	for i = 1, #path - 1 do
+		local left0, right0 = edges(i)
+		local left1, right1 = edges(i + 1)
+		for _, wedge in Triangle.make(model, left0, right0, right1, Vector3.yAxis, WATER_THICKNESS, LAGOON_WATER_COLOR) do
+			water(wedge)
+		end
+		for _, wedge in Triangle.make(model, left0, right1, left1, Vector3.yAxis, WATER_THICKNESS, LAGOON_WATER_COLOR) do
+			water(wedge)
+		end
+	end
+	model.Parent = parent
+end
+
+-- The lagoon behind the volcano: its ground cut out of the map's tiles and
+-- sculpted in terrain, and its water. Terrain is not in the park's folder,
+-- so a thaw leaves it.
+local function buildLagoon(folder: Folder, area: MapLayout.Area)
+	local rect = lagoonRect(area)
+	local shape = Lagoon.shape(D.Lagoon :: any, rect)
+	cutLagoonGround({
+		x1 = area.X + rect.MinX,
+		x2 = area.X + rect.MaxX,
+		z1 = area.Z + rect.MinZ,
+		z2 = area.Z + rect.MaxZ,
+	})
+	sculptLagoon(area, shape, rect)
+	local model = Instance.new("Model")
+	model.Name = "Lagoon"
+	buildLagoonWater(model, area, shape)
+	model.Parent = folder
+end
+
 -- What the creatures need to know of the park, worked out as it is built
 -- and kept on its folder as the Layout attribute (JSON), so they can start
 -- in a park saved with the place too: the ground the trees may stand on,
@@ -1500,6 +1719,7 @@ function DinoPark.build(folder: Folder, area: MapLayout.Area)
 	local raptorKeepOut = table.clone(keepOut)
 	local covers = buildMounds(folder, trees, keepOut, palms)
 	buildBushes(folder, trees, keepOut, covers)
+	buildLagoon(folder, area)
 	local layout: Layout = {
 		trees = trees,
 		keepOut = keepOut,
@@ -1564,6 +1784,15 @@ DinoPark.patches = {
 			old:Destroy()
 		end
 		buildPalms(folder, area, { layout.keepOut[1], layout.keepOut[2] })
+	end,
+	-- Sculpts the lagoon's terrain again over the whole annex, and rebuilds
+	-- its water.
+	Lagoon = function(folder: Folder, area: MapLayout.Area)
+		local old = folder:FindFirstChild("Lagoon")
+		if old then
+			old:Destroy()
+		end
+		buildLagoon(folder, area)
 	end,
 }
 

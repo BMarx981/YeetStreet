@@ -117,4 +117,33 @@ Check.test("at names the area a point is in, or nil between areas", function()
 	Check.eq(MapLayout.at(areas, 150, 0), nil, "between")
 end)
 
+Check.test("an annex is part of its area", function()
+	local a = area("A", 0, 0, 100, 100)
+	a.Annex = { X = 0, Z = -100, Width = 100, Depth = 100 }
+	Check.eq(MapLayout.contains(a, 20, -120), true, "in the annex")
+	Check.eq(MapLayout.contains(a, 20, -151), false, "past the annex")
+	local found = MapLayout.at({ a }, -40, -140)
+	Check.eq(found and found.Id, "A", "at names the area")
+end)
+
+Check.test("an annex touching its own area is not a problem", function()
+	local a = area("A", 0, 0, 200, 200)
+	a.Annex = { X = 0, Z = -200, Width = 200, Depth = 200 }
+	Check.eq(#MapLayout.problems({ a }, BOUNDS, 100), 0)
+end)
+
+Check.test("an annex too close to another area is a problem naming both", function()
+	local a = area("A", 0, 0, 200, 200)
+	a.Annex = { X = 0, Z = -400, Width = 200, Depth = 200 }
+	local problems = MapLayout.problems({ a, area("B", 250, -400, 200, 200) }, BOUNDS, 100)
+	Check.eq(#problems, 1)
+	Check.eq(has(problems, "A") and has(problems, "B"), true)
+end)
+
+Check.test("an annex past the bounds is a problem", function()
+	local a = area("A", 0, 800, 200, 200)
+	a.Annex = { X = 0, Z = 1000, Width = 200, Depth = 200 }
+	Check.eq(has(MapLayout.problems({ a }, BOUNDS, 0), "A"), true)
+end)
+
 Check.finish("MapLayout")

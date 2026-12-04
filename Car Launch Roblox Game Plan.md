@@ -606,6 +606,7 @@ Brian's picks:
 - **Plants:** more trees, and denser, more varied plants than the valley, including ferns.
 - **Jets:** they still work, but the trees and the leaf roof leave no room to fly.
 - **Water:** a shallow river and a deep lake. Nothing respawns you: cars drive through the river and right down into the lake, along the lake bed under water.
+- **Jets in water:** they work, but push slower than out of water. They're there to help you steer.
 - **What players come for:** a rough ride (rocks, bumps and roots), small river jumps, and bones hidden around the lagoon.
 - **Spinosauruses:** 3 more, in colors that blend in with the lagoon. They spend most of their time in the water, where only their sails show above the surface, and hunt from there.
 - **Raptors:** more of them.
@@ -629,8 +630,8 @@ Claude's calls (change any of these):
 
 Steps, one diff each:
 
-1. Ground and water: the lagoon's shaped ground with bumps, the river bed and the lake bowl, the murky water surfaces, and the gaps in from the valley. It counts as Dino Valley. A pure module for the river path, lake bowl and bump shapes, with tests.
-2. Water feel: splash and slow down in the river; under water, drive on the lake bed, slower, floaty, with bubbles, a murky camera and a muffled engine. Splashes show in replays. Check that the run checks don't flag driving under water.
+1. Ground and water: the lagoon's shaped ground with bumps, the river bed and the lake bowl, the murky water surfaces, and the gaps in from the valley. It counts as Dino Valley. A pure module for the river path, lake bowl and bump shapes, with tests. Written Dec 4 (Lagoon, 9 tests; MapLayout annex, 4 tests; Tuning.Dino.Lagoon; Dino.lua buildLagoon and a Lagoon patch). Brian picked Roblox terrain for the ground: grass, bare ground on the shores, mud under the water, with grass blades. The map's ground tiles are cut out under the lagoon, and the water is see-through parts you can drive into. Built into the saved park with ParkFreeze.patch and checked by raycasts: the ground sits where Lagoon says, within about 0.1 stud, and the seam with the valley dips about 0.2. Found in Studio: Roblox puts a terrain surface half a voxel above the full voxels, so the fill is shifted to match. Seen in screenshots, not driven yet. The way in from the valley is open all along its edge until the trees in step 3.
+2. Water feel: splash and slow down in the river; under water, drive on the lake bed, slower, floaty, with bubbles, a murky camera and a muffled engine. Jets in the water push slower but still turn and steer the car. Splashes show in replays. Check that the run checks don't flag driving under water.
 3. Trees and leaf roof: tall jungle trees with solid trunks and branches, and a leaf roof that slows and drops flying cars. More palms.
 4. Undergrowth: ferns, tree ferns, cycads, reeds, lily pads and vines; drive-through, rustling.
 5. Rocks, bumps and river jumps: mossy boulders that pay when hit, roots and bumps, and kicker ramps over the river.
