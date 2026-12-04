@@ -4973,7 +4973,7 @@ Tuning.Wading = {
 -- UnderJungle of its volume.
 Tuning.LagoonSounds = {
 	Splash = { Id = "rbxassetid://9120585252", Volume = 0.8, Pitch = 1, Hearing = 250 },
-	Jungle = { Id = "rbxassetid://9113048424", Volume = 0.35 },
+	Jungle = { Id = "rbxassetid://9112803021", Volume = 0.35 },
 	Underwater = { Id = "rbxassetid://9112889917", Volume = 0.5 },
 	Fade = 1.5,
 	UnderJungle = 0.2,
