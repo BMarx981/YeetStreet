@@ -770,6 +770,13 @@ Steps, one diff each:
 6. Landing at 100%: the car touches down with a bounce, then the screen fades out.
 7. Checked in Studio Play on a computer screen and a phone in the device simulator.
 
+All 7 steps done Dec 4, checked in Studio Play on a computer screen, an iPhone 17 Pro, and a Galaxy A06. Found along the way:
+
+- The screen first kept to the phone's safe area, which left about 60 pixels a side uncovered on the iPhone, where the world could show. It now covers the whole screen, and SKIP sits 8% of the screen in from the right edge, clear of rounded corners and the camera cutout.
+- The touch roll tip ("ROLL < and >") broke the rich text that colors TIP, so tip text is now escaped.
+- In Studio the whole load takes about 7 seconds, so only the first tip or two show and SKIP barely appears. They were checked on a copy of the screen held open.
+- Not checked: the B button to skip on a gamepad, and a real phone on a live server.
+
 ## Technical approach
 
 The client drives and flies the car for smooth feel; the server owns stats, cash, and scores.

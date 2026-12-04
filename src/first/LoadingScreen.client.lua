@@ -83,6 +83,9 @@ end
 local gui = Instance.new("ScreenGui")
 gui.Name = "LoadingScreen"
 gui.IgnoreGuiInset = true
+-- Covers the whole screen, notch and home bar areas too, so the world never
+-- shows at the edges. Only SKIP needs to stay clear of them (SKIP_MARGIN).
+gui.ScreenInsets = Enum.ScreenInsets.None
 gui.ResetOnSpawn = false
 gui.DisplayOrder = 1000
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
@@ -190,10 +193,13 @@ local TIP_PREFIX = `<font color="#{YELLOW:ToHex()}">TIP</font>   `
 -- stripe band, hidden until LoadFlight.showSkip. A gamepad can't click it,
 -- so B skips too and the label says so.
 local SKIP_POP = TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+-- In from the right edge by this share of the screen, past a phone's
+-- rounded corners and camera cutout (62 of 874 on an iPhone 17 Pro).
+local SKIP_MARGIN = 0.08
 local skip = Instance.new("TextButton")
 skip.Name = "Skip"
 skip.AnchorPoint = Vector2.new(1, 0)
-skip.Position = UDim2.new(1, -16, 0, BAND_HEIGHT + 12)
+skip.Position = UDim2.new(1 - SKIP_MARGIN, 0, 0, BAND_HEIGHT + 12)
 skip.Size = UDim2.fromOffset(120, 48)
 skip.BackgroundColor3 = YELLOW
 skip.BorderSizePixel = 0
@@ -328,7 +334,7 @@ local function showTip(elapsed: number)
 		return
 	end
 	shownTip = text
-	tipLabel.Text = TIP_PREFIX .. text
+	tipLabel.Text = TIP_PREFIX .. LoadFlight.escape(text)
 	tipLabel.TextTransparency = 1
 	TweenService:Create(tipLabel, TIP_FADE, { TextTransparency = 0 }):Play()
 end
@@ -344,9 +350,54 @@ local lastDone = 0
 
 placeCar(0, started)
 
+-- The car hops once on touchdown and bounces to rest, then the screen fades.
+local HOP_HEIGHT = 0.2 -- of the car's length
+local HOP_UP = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local HOP_DOWN = TweenInfo.new(0.4, Enum.EasingStyle.Bounce, Enum.EasingDirection.Out)
+local LANDED_HOLD = 0.35
+local FADE = TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+
+local function touchdown()
+	status.Text = "Let's go!"
+	status.TextColor3 = YELLOW
+	skip.Visible = false
+	local rest = holder.Position
+	local up = TweenService:Create(holder, HOP_UP, { Position = rest - UDim2.fromOffset(0, carLength * HOP_HEIGHT) })
+	up:Play()
+	up.Completed:Wait()
+	local down = TweenService:Create(holder, HOP_DOWN, { Position = rest })
+	down:Play()
+	down.Completed:Wait()
+	task.wait(LANDED_HOLD)
+end
+
+-- Fades every part of the screen out together, then removes it.
+local function fadeOut()
+	root.Active = false -- the world under it can be clicked as it fades
+	for _, item in gui:GetDescendants() do
+		local goal: { [string]: number } = {}
+		if item:IsA("GuiObject") then
+			goal.BackgroundTransparency = 1
+		end
+		if item:IsA("TextLabel") or item:IsA("TextButton") then
+			goal.TextTransparency = 1
+		end
+		if item:IsA("UIStroke") then
+			goal.Transparency = 1
+		end
+		if next(goal) then
+			TweenService:Create(item, FADE, goal):Play()
+		end
+	end
+	task.wait(FADE.Time)
+	gui:Destroy()
+end
+
 local connections: { RBXScriptConnection } = {}
 local lifted = false
-local function lift()
+-- Lifts the screen once: with the touchdown when the car has landed, or
+-- straight to the fade on SKIP or the time limit.
+local function lift(landed: boolean)
 	if lifted then
 		return
 	end
@@ -354,7 +405,12 @@ local function lift()
 	for _, c in connections do
 		c:Disconnect()
 	end
-	gui:Destroy()
+	task.spawn(function()
+		if landed then
+			touchdown()
+		end
+		fadeOut()
+	end)
 end
 
 local function showSkip()
@@ -369,12 +425,17 @@ local function showSkip()
 	TweenService:Create(skipScale, SKIP_POP, { Scale = 1 }):Play()
 end
 
-table.insert(connections, skip.Activated:Connect(lift))
+table.insert(
+	connections,
+	skip.Activated:Connect(function()
+		lift(false)
+	end)
+)
 table.insert(
 	connections,
 	UserInputService.InputBegan:Connect(function(input: InputObject)
 		if skip.Visible and input.KeyCode == Enum.KeyCode.ButtonB then
-			lift()
+			lift(false)
 		end
 	end)
 )
@@ -406,7 +467,7 @@ connection = RunService.RenderStepped:Connect(function(dt: number)
 	end
 
 	if shown >= 1 or LoadFlight.timedOut(now - started) then
-		lift()
+		lift(shown >= 1)
 	end
 end)
 table.insert(connections, connection)

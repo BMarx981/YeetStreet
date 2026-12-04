@@ -64,6 +64,15 @@ LoadFlight.Tips = {
 	},
 } :: { [InputKind]: { string } }
 
+-- Text made safe to show in a RichText label, where < and > would start a
+-- tag (the touch roll tip names ROLL < and >).
+function LoadFlight.escape(text: string): string
+	local safe = string.gsub(text, "&", "&amp;")
+	safe = string.gsub(safe, "<", "&lt;")
+	safe = string.gsub(safe, ">", "&gt;")
+	return safe
+end
+
 -- Which tips to show for UserInputService.PreferredInput, by its name.
 function LoadFlight.kind(preferredInput: string): InputKind
 	if preferredInput == "Touch" then

@@ -147,6 +147,13 @@ Check.test("touch and gamepad tips never name keyboard keys", function()
 	end
 end)
 
+Check.test("tip text is escaped for rich text", function()
+	Check.eq(LoadFlight.escape("Roll with ROLL < and >"), "Roll with ROLL &lt; and &gt;")
+	Check.eq(LoadFlight.escape("Salt & pepper"), "Salt &amp; pepper")
+	Check.eq(LoadFlight.escape("<&>"), "&lt;&amp;&gt;")
+	Check.eq(LoadFlight.escape("Plain"), "Plain")
+end)
+
 Check.test("SKIP shows after 5 seconds", function()
 	Check.eq(LoadFlight.showSkip(4.9), false)
 	Check.eq(LoadFlight.showSkip(5), true)
