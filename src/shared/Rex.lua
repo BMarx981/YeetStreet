@@ -37,6 +37,12 @@
 -- bites only cars on them. To reach a spot on another street it walks to
 -- the middle of the crossing onto the next street on the way there.
 --
+-- A territory with a zone (the lagoon's Spinosauruses) is also only within
+-- one of its lines (a river's water and a band of its banks): its middle
+-- stays in the zone, and it hunts and bites only cars in it. One with a
+-- home (the water itself) roams only to spots in its home, so once a car
+-- gets away it goes back there.
+--
 -- Heading is in radians, 0 facing -Z and positive turning left, like the
 -- parks' Heading. Positions are world studs.
 
@@ -70,6 +76,8 @@ export type Territory = {
 	keepOut: { Line },
 	floor: number, -- the ground's height
 	streets: { Rect }?, -- crossing streets where they overlap
+	zone: { Line }?, -- where its middle may go, and the cars it may hunt
+	home: { Line }?, -- where it roams to
 }
 
 -- A car's hull and how fast it moves, as the server sees it.
@@ -175,14 +183,30 @@ local function nearest(line: Line, x: number, z: number): (number, number)
 	return line.AX + dx * t, line.AZ + dz * t
 end
 
+-- Whether x, z is within any of the lines' radii.
+local function inLines(lines: { Line }, x: number, z: number): boolean
+	for _, line in lines do
+		local nx, nz = nearest(line, x, z)
+		if (x - nx) ^ 2 + (z - nz) ^ 2 <= line.Radius * line.Radius then
+			return true
+		end
+	end
+	return false
+end
+
 local function within(r: Rect, x: number, z: number, clear: number): boolean
 	return x >= r.MinX + clear and x <= r.MaxX - clear and z >= r.MinZ + clear and z <= r.MaxZ - clear
 end
 
 -- Whether x, z is in the rectangle, `clear` in from its edges and `clear`
--- beyond every keep-out's radius, and on a street if there are any.
+-- beyond every keep-out's radius, in its zone if it has one, and on a
+-- street if there are any.
 local function inside(territory: Territory, x: number, z: number, clear: number): boolean
 	if not within(territory.rect, x, z, clear) then
+		return false
+	end
+	local zone = territory.zone
+	if zone and not inLines(zone, x, z) then
 		return false
 	end
 	for _, line in territory.keepOut do
@@ -358,13 +382,29 @@ end
 
 local function newGoal(s: State, territory: Territory, rng: Rng, tuning: Tuning)
 	s.goalAge = 0
+	local home = territory.home
 	for _ = 1, GOAL_TRIES do
 		local angle = rng.range(0, TAU)
 		local out = tuning.RoamRadius * math.sqrt(rng.next())
 		local x, z = s.x + math.cos(angle) * out, s.z + math.sin(angle) * out
-		if inside(territory, x, z, tuning.Body) then
+		if inside(territory, x, z, tuning.Body) and (home == nil or inLines(home, x, z)) then
 			s.goalX, s.goalZ = x, z
 			return
+		end
+	end
+	-- Too far from home to roam to it nearby: anywhere in it.
+	if home and #home > 0 then
+		for _ = 1, GOAL_TRIES do
+			local line = home[rng.int(1, #home)]
+			local t = rng.next()
+			local angle = rng.range(0, TAU)
+			local out = line.Radius * math.sqrt(rng.next())
+			local x = line.AX + (line.BX - line.AX) * t + math.cos(angle) * out
+			local z = line.AZ + (line.BZ - line.AZ) * t + math.sin(angle) * out
+			if inside(territory, x, z, tuning.Body) then
+				s.goalX, s.goalZ = x, z
+				return
+			end
 		end
 	end
 	s.goalX, s.goalZ = s.x, s.z
@@ -418,6 +458,21 @@ local function keepIn(s: State, territory: Territory, tuning: Tuning)
 			s.x, s.z = nx + ox / d * edge, nz + oz / d * edge
 		end
 	end
+	local zone = territory.zone
+	if zone and #zone > 0 and not inLines(zone, s.x, s.z) then
+		-- Back to the edge of the nearest of its zone's lines.
+		local bestX, bestZ, best = s.x, s.z, math.huge
+		for _, line in zone do
+			local nx, nz = nearest(line, s.x, s.z)
+			local ox, oz = s.x - nx, s.z - nz
+			local d = math.sqrt(ox * ox + oz * oz)
+			if d - line.Radius < best then
+				best = d - line.Radius
+				bestX, bestZ = nx + ox / d * line.Radius, nz + oz / d * line.Radius
+			end
+		end
+		s.x, s.z = bestX, bestZ
+	end
 	local streets = territory.streets
 	if streets and not inside(territory, s.x, s.z, body) then
 		-- Back onto the nearest street, Body in from its edges.
@@ -463,7 +518,9 @@ end
 local function roam(s: State, territory: Territory, rng: Rng, dt: number, tuning: Tuning)
 	s.goalAge += dt
 	local near = (s.goalX - s.x) ^ 2 + (s.goalZ - s.z) ^ 2 <= tuning.GoalReach * tuning.GoalReach
-	if near or s.goalAge >= tuning.GoalTime then
+	local home = territory.home
+	local astray = home ~= nil and not inLines(home, s.goalX, s.goalZ)
+	if near or astray or s.goalAge >= tuning.GoalTime then
 		newGoal(s, territory, rng, tuning)
 	end
 	walk(s, s.goalX, s.goalZ, tuning.WalkSpeed, territory, dt, tuning)

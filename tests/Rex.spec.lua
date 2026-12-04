@@ -379,4 +379,65 @@ Check.test("on streets, it never hunts a car off them", function()
 	Check.eq(s.target, nil)
 end)
 
+-- A river along z = 0: it may come out to 120 from the middle line (the
+-- water and a band of bank), and is at home within 40 (the water).
+local RIVER_ZONE: Scatter.Line = { AX = -1000, AZ = 0, BX = 1000, BZ = 0, Radius = 120 }
+local RIVER_HOME: Scatter.Line = { AX = -1000, AZ = 0, BX = 1000, BZ = 0, Radius = 40 }
+local WATER: Rex.Territory = {
+	rect = { MinX = -5000, MaxX = 5000, MinZ = -5000, MaxZ = 5000 },
+	keepOut = {},
+	floor = 0,
+	zone = { RIVER_ZONE },
+	home = { RIVER_HOME },
+}
+
+Check.test("with a zone, it never leaves it, roaming", function()
+	local s = Rex.new(0, 0, 0)
+	run(s, {}, 120, WATER, function()
+		Check.eq(math.abs(s.z) <= 120 + 1e-6, true, `out at {s.z}`)
+		Check.eq(math.abs(s.x) <= 1000 + 120, true, `past the end at {s.x}`)
+	end)
+end)
+
+Check.test("with a home, it roams only in it", function()
+	local s = Rex.new(0, 0, 0)
+	local most = 0
+	run(s, {}, 120, WATER, function()
+		most = math.max(most, math.abs(s.goalZ))
+	end)
+	Check.eq(most <= 40, true, `a goal at {most} from the middle`)
+end)
+
+Check.test("it hunts a car on the bank in its zone, but not one past it", function()
+	local s = Rex.new(0, 0, 0)
+	run(s, { car("bank", 150, GROUND, 90) }, 0.5, WATER)
+	Check.eq(s.target, "bank", "on the bank")
+	local t = Rex.new(0, 0, 0)
+	run(t, { car("field", 150, GROUND, 160) }, 0.5, WATER)
+	Check.eq(t.target, nil, "past the zone")
+end)
+
+Check.test("it comes out after a car, and goes back home once it gets away", function()
+	-- Facing the bank, after a car driving off along it faster than it runs.
+	local s = Rex.new(0, 0, math.pi)
+	local cars = { car("bank", 200, GROUND, 100, 90, 0, 0) }
+	local most = 0
+	run(s, cars, 3, WATER, function()
+		most = math.max(most, s.z)
+	end)
+	Check.eq(s.target, "bank", "hunting it")
+	Check.eq(most > 40, true, `it came out to {most}`)
+	cars[1].z = 400
+	run(s, cars, 20, WATER)
+	Check.eq(s.mode, "roam", "gave up")
+	Check.eq(math.abs(s.z) <= 40, true, `back in the water at {s.z}`)
+end)
+
+Check.test("without a zone or home, nothing changes", function()
+	local s = Rex.new(0, 0, 0)
+	run(s, {}, 60, TERRITORY, function()
+		Check.eq(s.x >= -5000 and s.x <= 5000, true)
+	end)
+end)
+
 Check.finish("Rex")

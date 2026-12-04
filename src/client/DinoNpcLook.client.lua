@@ -16,6 +16,10 @@
 -- its Chewing attribute is set its jaw chomps at Tuning.Dino.Spino's
 -- ChompRate.
 --
+-- A model with a Skin attribute (the lagoon's Spinosauruses) wears its own
+-- colors: Skin, Stripe and Belly in place of its look's, and its sail plain
+-- Sail in place of its picture.
+--
 -- While its Mode attribute is "stumble" (a car crashed into it), it rocks
 -- side to side on its feet, settling over Tuning.Dino.Grazers.StumbleTime.
 --
@@ -99,6 +103,43 @@ local function scaled(at: Vector3, scale: number): CFrame
 	return CFrame.new(at * scale)
 end
 
+local function near(a: Color3, b: Color3): boolean
+	return math.abs(a.R - b.R) + math.abs(a.G - b.G) + math.abs(a.B - b.B) < 0.02
+end
+
+-- Paints the parts in the model's own colors, if it has them.
+local function recolor(model: Model, look: string, parts: { BasePart })
+	local spec = (DinoCars.Looks :: any)[look]
+	local skin, stripe = model:GetAttribute("Skin"), model:GetAttribute("Stripe")
+	local belly, sail = model:GetAttribute("Belly"), model:GetAttribute("Sail")
+	if
+		not spec
+		or typeof(skin) ~= "Color3"
+		or typeof(stripe) ~= "Color3"
+		or typeof(belly) ~= "Color3"
+		or typeof(sail) ~= "Color3"
+	then
+		return
+	end
+	local swaps: { { Color3 } } =
+		{ { spec.Skin, skin }, { spec.StripeColor, stripe }, { spec.Marks.Colors.belly, belly } }
+	for _, part in parts do
+		if part.Name == "sail" then
+			if part:IsA("MeshPart") then
+				part.TextureID = ""
+			end
+			part.Color = sail
+			continue
+		end
+		for _, swap in swaps do
+			if near(part.Color, swap[1]) then
+				part.Color = swap[2]
+				break
+			end
+		end
+	end
+end
+
 local function add(model: Model)
 	if npcs[model] then
 		return
@@ -116,7 +157,9 @@ local function add(model: Model)
 	folder.Name = model.Name
 	local pieces: { Piece } = {}
 	local lowest = math.huge
-	for _, part in DinoCars.build(look, mesh, CFrame.identity, folder) do
+	local built = DinoCars.build(look, mesh, CFrame.identity, folder)
+	recolor(model, look, built)
+	for _, part in built do
 		local cf = part.CFrame
 		part.Size *= scale
 		part.Anchored = true

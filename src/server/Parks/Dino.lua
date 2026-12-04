@@ -49,7 +49,10 @@
 -- boulder target to a run crashing into it (PropService), and roots fan out
 -- solid from the foot of some trees to toss cars into hops. Dirt kicker
 -- ramps on the river's banks (Kickers) are launch pads for hops across it;
--- trees, palms and boulders keep out of their lanes.
+-- trees, palms and boulders keep out of their lanes. Three Spinosauruses
+-- in swamp colors live in its water (LagoonSpinos), hunting like the
+-- valley's (DinoRex) but only near the water, sunk so only their sails show
+-- while they swim; start starts them like the other creatures.
 -- The T-Rex, the pterodactyl and the raptors are started by start whenever
 -- a server starts, even when the park's parts were saved with the place.
 -- Numbers are in Tuning.Dino.
@@ -64,6 +67,7 @@ local Fingerprint = require(ReplicatedStorage.Fingerprint)
 local Jungle = require(ReplicatedStorage.Jungle)
 local Kickers = require(ReplicatedStorage.Kickers)
 local Lagoon = require(ReplicatedStorage.Lagoon)
+local LagoonSpinos = require(ReplicatedStorage.LagoonSpinos)
 local MapLayout = require(ReplicatedStorage.MapLayout)
 local Mound = require(ReplicatedStorage.Mound)
 local Railway = require(ReplicatedStorage.Railway)
@@ -2154,6 +2158,38 @@ local function buildLagoon(folder: Folder, area: MapLayout.Area)
 	model.Parent = folder
 end
 
+-- The lagoon's Spinosauruses (LagoonSpinos), hunting with the valley
+-- Spinosaurus's numbers, each in its own colors (DinoNpcLook).
+local function buildLagoonSpinos(parent: Instance, area: MapLayout.Area)
+	local S, LS = D.Spino, D.Lagoon.Spinos
+	local shape = Lagoon.shape(D.Lagoon :: any, Lagoon.rect(area))
+	local territory = LagoonSpinos.territory(shape, LS :: any, area, FLOOR)
+	local function height(x: number, z: number): number
+		return FLOOR + LagoonSpinos.hips(shape, LS :: any, x - area.X, z - area.Z)
+	end
+	for i, spec in LS.List do
+		local model = Instance.new("Model")
+		model.Name = `LagoonSpino{i}`
+		-- Persistent, so streaming never takes it from a client.
+		model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+		model:SetAttribute("Look", "Spinosaurus")
+		model:SetAttribute("HeadRest", S.Head.Rest)
+		for _, key in { "Skin", "Stripe", "Belly", "Sail" } do
+			model:SetAttribute(key, (spec :: any)[key])
+		end
+		model.Parent = parent
+		DinoRex.start(
+			model,
+			territory :: any,
+			area.X + spec.X,
+			area.Z + spec.Z,
+			math.rad(spec.Heading),
+			{ tuning = S :: any, name = "Spinosaurus", height = height, rise = LS.Rise }
+		)
+		CollectionService:AddTag(model, "DinoNpc")
+	end
+end
+
 -- What the creatures need to know of the park, worked out as it is built
 -- and kept on its folder as the Layout attribute (JSON), so they can start
 -- in a park saved with the place too: the ground the trees may stand on,
@@ -2204,6 +2240,7 @@ function DinoPark.start(folder: Folder, area: MapLayout.Area)
 	buildRaptors(folder, layout.trees, layout.raptorKeepOut, layout.covers)
 	buildGrazers(folder, area, layout.trees, layout.keepOut)
 	buildSpino(folder, area, layout.trees, layout.keepOut)
+	buildLagoonSpinos(folder, area)
 end
 
 -- Pieces a saved park can have rebuilt in place (ParkFreeze.patch).
@@ -2268,12 +2305,12 @@ DinoPark.patches = {
 
 -- The tuning the parts are built from: all of Tuning.Dino but the numbers
 -- only used while the game runs: the T-Rex's, the raptors', the plant
--- eaters', the Spinosaurus's, and the volcano's
+-- eaters', the Spinosauruses', and the volcano's
 -- camera, smoke and eruption, drawn on each client.
 function DinoPark.fingerprint(): string
 	return Fingerprint.of(
 		D :: any,
-		{ "Rex", "Raptors", "Grazers", "Spino", "Volcano.Watch", "Volcano.Smoke", "Volcano.Eruption" }
+		{ "Rex", "Raptors", "Grazers", "Spino", "Lagoon.Spinos", "Volcano.Watch", "Volcano.Smoke", "Volcano.Eruption" }
 	)
 end
 

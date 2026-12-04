@@ -33,7 +33,9 @@
 -- client draws the T-Rex itself from those (TRexLook).
 --
 -- Downtown's kaiju (Parks.CityKaiju) is run here the same way, with its own
--- numbers and name.
+-- numbers and name, and so are the lagoon's Spinosauruses (Parks.Dino), whose
+-- Root goes up and down with the ground and the water (`height`), easing
+-- there `rise` of the way a second.
 -- Numbers are in Tuning.Dino.Rex.
 
 local Players = game:GetService("Players")
@@ -63,11 +65,14 @@ local DinoRex = {}
 
 -- A creature's numbers, shaped like Tuning.Dino.Rex, and its name, which
 -- pays as the target when it snaps a car out of the air. With `hit`, cars
--- crash into its body (DinoHits), and it goes after a car that does.
+-- crash into its body (DinoHits), and it goes after a car that does. With
+-- `height`, its feet go that high at x, z instead of on the floor.
 export type Options = {
 	tuning: typeof(Tuning.Dino.Rex),
 	name: string,
 	hit: DinoHits.Hit?,
+	height: ((x: number, z: number) -> number)?,
+	rise: number?,
 }
 
 -- Its numbers and name, and where it holds a car's middle and a player's
@@ -229,7 +234,10 @@ function DinoRex.start(model: Model, territory: Rex.Territory, x: number, z: num
 	local rng = Rng.new(R.Seed)
 	local slipRolls = Random.new()
 	local carsFolder = workspace:WaitForChild("Cars")
-	local hips = CFrame.new(x, territory.floor, z) * CFrame.Angles(0, heading, 0)
+	local height = options and options.height
+	local rise = options and options.rise or 1
+	local feet = if height then height(x, z) else territory.floor
+	local hips = CFrame.new(x, feet, z) * CFrame.Angles(0, heading, 0)
 	root.CFrame = hips
 	head.CFrame = CFrame.new(hips:PointToWorldSpace(H.Rest)) * hips.Rotation
 	model:SetAttribute("Mode", s.mode)
@@ -391,7 +399,10 @@ function DinoRex.start(model: Model, territory: Rex.Territory, x: number, z: num
 			model:SetAttribute("Chewing", chewingNow)
 		end
 
-		hips = CFrame.new(s.x, territory.floor, s.z) * CFrame.Angles(0, s.heading, 0)
+		if height then
+			feet += (height(s.x, s.z) - feet) * (1 - math.exp(-rise * dt))
+		end
+		hips = CFrame.new(s.x, feet, s.z) * CFrame.Angles(0, s.heading, 0)
 		root.CFrame = hips
 		head.CFrame = headFrame(s, chewing, hips, head.CFrame, dt, kind)
 

@@ -4862,6 +4862,48 @@ Tuning.Dino = {
 			Speed = 115,
 			Thick = 8,
 		},
+		-- Spinosauruses that live in the water (LagoonSpinos), hunting like
+		-- the valley's with its numbers (Tuning.Dino.Spino), but only within
+		-- Bank of the river's banks and the lake's rim, and roaming only in
+		-- the water, HomeIn inside them. In the water their feet sink Sink
+		-- under its top, so only the sail shows, easing up and down Rise of
+		-- the way a second. Each starts at X, Z (the park's space) in its own
+		-- swamp colors. Only used while the game runs.
+		Spinos = {
+			Bank = 60,
+			HomeIn = 14,
+			Sink = 40,
+			Rise = 1.5,
+			List = {
+				{
+					X = -560,
+					Z = -1560,
+					Heading = 90,
+					Skin = Color3.fromRGB(58, 84, 52),
+					Stripe = Color3.fromRGB(92, 116, 68),
+					Belly = Color3.fromRGB(150, 160, 120),
+					Sail = Color3.fromRGB(70, 98, 58),
+				},
+				{
+					X = 260,
+					Z = -1640,
+					Heading = 270,
+					Skin = Color3.fromRGB(88, 70, 48),
+					Stripe = Color3.fromRGB(118, 98, 66),
+					Belly = Color3.fromRGB(172, 152, 118),
+					Sail = Color3.fromRGB(100, 82, 58),
+				},
+				{
+					X = 800,
+					Z = -1850,
+					Heading = 180,
+					Skin = Color3.fromRGB(84, 102, 62),
+					Stripe = Color3.fromRGB(56, 76, 46),
+					Belly = Color3.fromRGB(160, 168, 126),
+					Sail = Color3.fromRGB(96, 116, 70),
+				},
+			},
+		},
 	},
 }
 
