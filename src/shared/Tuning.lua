@@ -5010,7 +5010,7 @@ Tuning.LagoonSounds = {
 -- while the camera is over the City area and out when it leaves, quieter
 -- high above the rooftops (Ambience.heightShare, heights above the floor).
 Tuning.CitySounds = {
-	City = { Id = "rbxassetid://9112891671", Volume = 0.25 }, -- Urban Traffic 3
+	City = { Id = "rbxassetid://9112891671", Volume = 0.4 }, -- Urban Traffic 3
 	Fade = 1.5,
 	Height = { Full = 300, Quiet = 900, Least = 0.3 },
 }
