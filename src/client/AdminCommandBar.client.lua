@@ -11,6 +11,7 @@ local adminFeedbackEvent = ReplicatedStorage:WaitForChild("AdminFeedbackEvent")
 local weatherUpdateEvent = ReplicatedStorage:WaitForChild("WeatherUpdateEvent")
 local boneRainEvent = ReplicatedStorage:WaitForChild("BoneRainEvent")
 local commandListEvent = ReplicatedStorage:WaitForChild("CommandListEvent")
+local UiStyle = require(script.Parent.UiStyle)
 
 -- Weather icon/emoji mapping
 local WEATHER_ICONS = {
@@ -139,11 +140,14 @@ local function createWeatherIcon(weatherName)
 end
 
 -- Handle bone rain separately (separate event so it doesn't conflict with regular weather icons)
+-- On the phone layout its tile hides, since its timer chip says the same.
 local boneRainActive = false
+local compactLayout = false
 
 local function updateBoneRainIcon()
 	if boneRainActive and not weatherIconFrames["bonerain"] then
 		weatherIconFrames["bonerain"] = createWeatherIcon("bonerain")
+		weatherIconFrames["bonerain"].Visible = not compactLayout
 	elseif not boneRainActive and weatherIconFrames["bonerain"] then
 		local frame = weatherIconFrames["bonerain"]
 		weatherIconFrames["bonerain"] = nil
@@ -161,6 +165,14 @@ end
 boneRainEvent.OnClientEvent:Connect(function(isRaining)
 	boneRainActive = isRaining
 	updateBoneRainIcon()
+end)
+
+UiStyle.onLayout(function(compact)
+	compactLayout = compact
+	local frame = weatherIconFrames["bonerain"]
+	if frame then
+		frame.Visible = not compact
+	end
 end)
 
 -- ===== WEATHER PARTICLE EFFECTS (rain, snow, storm lightning) =====
@@ -607,9 +619,13 @@ local function setupAdminBar()
 		end
 	end)
 
-	-- Start with the bar visible and focused for admins
+	-- Start with the bar visible for admins, and focused on a keyboard. On a
+	-- touch screen a focused box opens the on-screen keyboard at every join,
+	-- so there it waits for a tap.
 	frame.Visible = true
-	textBox:CaptureFocus()
+	if not UserInputService.TouchEnabled then
+		textBox:CaptureFocus()
+	end
 end
 
 -- Set up admin bar immediately for existing admins

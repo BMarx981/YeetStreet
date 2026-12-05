@@ -2,13 +2,15 @@
 -- GrindBar (ModuleScript) -> StarterPlayerScripts.GrindBar
 -- The balance bar at the bottom of the screen while grinding a rail: a green
 -- zone that drifts and a marker to keep inside it (Grind). The zone turns red
--- while the marker is outside it.
+-- while the marker is outside it. On the phone layout it sits top middle,
+-- under the live score, clear of the thumbs.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Grind = require(ReplicatedStorage.Grind)
 local Tuning = require(ReplicatedStorage.Tuning)
+local UiStyle = require(script.Parent.UiStyle)
 
 local GrindBar = {}
 
@@ -32,8 +34,10 @@ local function build(): Parts
 
 	local bar = Instance.new("Frame")
 	bar.Name = "Bar"
-	bar.AnchorPoint = Vector2.new(0.5, 1)
-	bar.Position = UDim2.new(0.5, 0, 1, -60)
+	UiStyle.onLayout(function(compact: boolean)
+		bar.AnchorPoint = if compact then Vector2.new(0.5, 0) else Vector2.new(0.5, 1)
+		bar.Position = if compact then UDim2.new(0.5, 0, 0, Tuning.Hud.CompactGrindTop) else UDim2.new(0.5, 0, 1, -60)
+	end)
 	bar.Size = UDim2.new(0.5, 0, 0, 24)
 	bar.BackgroundColor3 = BAR_COLOR
 	bar.BackgroundTransparency = 0.25

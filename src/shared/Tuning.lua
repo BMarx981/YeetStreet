@@ -1626,6 +1626,7 @@ Tuning.Hud = {
 		Perfect = { Text = "PERFECT!", Size = 64, Color = Color3.fromRGB(255, 196, 0) },
 	},
 	StampY = 0.62, -- out of the screen's height, over the car and clear of the run card
+	CompactStampY = 0.8, -- on the phone layout: low, between the thumbs, clear of the short card
 	StampFrom = 2.5, -- a stamp starts this big and slams down
 	StampSlam = 0.12, -- seconds to slam down
 	StampTilt = -8, -- degrees
@@ -1659,6 +1660,12 @@ Tuning.Hud = {
 	-- below the top of the screen it starts, clear of the speed readout.
 	CompactCardWidth = 260,
 	CompactCardTop = 70,
+	-- On the phone layout, the tutorial and upgrade prompts sit top middle,
+	-- under the live score, this far down and this share of the screen wide.
+	CompactPromptTop = 128,
+	CompactPromptWidth = 0.45, -- clear of ROLL > on the Galaxy A06
+	-- And the grind bar's top, under the live score, its marker above it.
+	CompactGrindTop = 136,
 	LuckyTime = 6, -- seconds a lucky run's card stays up
 	JackpotFrom = 10, -- a lucky tier this big also shows across the screen
 	StreakLostFrom = 2, -- the card says a clean streak this long was lost

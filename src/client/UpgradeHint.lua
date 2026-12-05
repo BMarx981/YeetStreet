@@ -9,11 +9,13 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Economy = require(ReplicatedStorage.Economy)
 local Tuning = require(ReplicatedStorage.Tuning)
 local UpgradeNudge = require(ReplicatedStorage.UpgradeNudge)
 local GarageMenu = require(script.Parent.GarageMenu)
+local Hud = require(script.Parent.Hud)
 local TutorialHints = require(script.Parent.TutorialHints)
 local UiStyle = require(script.Parent.UiStyle)
 
@@ -38,9 +40,16 @@ gui.Parent = player:WaitForChild("PlayerGui")
 
 local panel = Instance.new("Frame")
 panel.Name = "Prompt"
-panel.AnchorPoint = Vector2.new(0.5, 0.5)
-panel.Position = UDim2.fromScale(0.5, 0.58)
-panel.Size = UDim2.new(0.7, 0, 0, 60)
+-- On the phone layout, top middle under the live score, clear of the thumbs.
+UiStyle.onLayout(function(compact: boolean)
+	panel.AnchorPoint = if compact then Vector2.new(0.5, 0) else Vector2.new(0.5, 0.5)
+	panel.Position = if compact then UDim2.new(0.5, 0, 0, Tuning.Hud.CompactPromptTop) else UDim2.fromScale(0.5, 0.58)
+	panel.Size = UDim2.new(if compact then Tuning.Hud.CompactPromptWidth else 0.7, 0, 0, 60)
+end)
+-- The short run card shows there too, so the prompt waits while it is up.
+RunService.Heartbeat:Connect(function()
+	panel.Visible = not (UiStyle.compact() and Hud.cardShowing())
+end)
 panel.BackgroundColor3 = UiStyle.Ink
 panel.BackgroundTransparency = 0.15
 panel.BorderSizePixel = 0

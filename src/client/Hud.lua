@@ -806,7 +806,7 @@ function Hud.landing(grade: Juice.Grade)
 	local look = STAMPS[grade]
 	local stamp = label("LandingStamp", p.gui, look.Size)
 	stamp.AnchorPoint = Vector2.new(0.5, 0.5)
-	stamp.Position = UDim2.fromScale(0.5, H.StampY)
+	stamp.Position = UDim2.fromScale(0.5, if UiStyle.compact() then H.CompactStampY else H.StampY)
 	stamp.Size = UDim2.fromOffset(400, look.Size + 10)
 	stamp.Rotation = H.StampTilt
 	stamp.Text = look.Text
