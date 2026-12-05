@@ -113,6 +113,7 @@ local ShredderCamera = require(script.Parent.ShredderCamera)
 local SwingRide = require(script.Parent.SwingRide)
 local SwingSet = require(script.Parent.SwingSet)
 local TeleportMenu = require(script.Parent.TeleportMenu)
+local TopBar = require(script.Parent.TopBar)
 local TornadoCamera = require(script.Parent.TornadoCamera)
 local TouchControls = require(script.Parent.TouchControls)
 local TrainSet = require(script.Parent.TrainSet)
@@ -1166,6 +1167,7 @@ local function enter(r: Rig)
 	Hud.setVisible(true)
 	hudHidden = false
 	ReplayControls.setDriving(true)
+	TopBar.setDriving(true)
 end
 
 local function leave()
@@ -1193,6 +1195,7 @@ local function leave()
 	Hud.setVisible(false)
 	hudHidden = false
 	ReplayControls.setDriving(false)
+	TopBar.setDriving(false)
 	ChaseCamera.release()
 	-- Re-enable jumping now that the player is on foot.
 	local character = player.Character
@@ -1542,6 +1545,14 @@ TeleportMenu.start()
 InviteMenu.start()
 DailyMenu.start()
 ControlsMenu.start()
+-- EXIT CAR and CAR on the phone layout do what Space and Z do.
+TopBar.start(function()
+	requestExit()
+end, function()
+	if spawnRemote then
+		spawnRemote:FireServer()
+	end
+end)
 ObbyHud.start()
 CarSounds.start()
 

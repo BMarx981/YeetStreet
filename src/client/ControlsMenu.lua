@@ -21,6 +21,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local EngineSound = require(ReplicatedStorage.EngineSound)
 local Tuning = require(ReplicatedStorage.Tuning)
+local TopBar = require(script.Parent.TopBar)
 local TutorialHints = require(script.Parent.TutorialHints)
 local UiStyle = require(script.Parent.UiStyle)
 
@@ -113,12 +114,11 @@ local function build()
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 5 -- above the HUD and touch buttons
 
-	-- Top right corner, in the Roblox top bar so the player list can't cover it.
+	-- In the top bar (TopBar).
 	local openButton = UiStyle.sticker("Open", gui, "CONTROLS")
-	openButton.AnchorPoint = Vector2.new(1, 1)
-	openButton.Position = UDim2.new(1, -12, 0, -4)
 	openButton.Size = UDim2.fromOffset(120, 32)
 	UiStyle.springy(openButton)
+	TopBar.add("Controls", openButton)
 
 	local panel, close = UiStyle.panel(gui, "CONTROLS", Vector2.new(420, 560))
 	local top = UiStyle.HeaderHeight

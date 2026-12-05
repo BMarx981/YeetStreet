@@ -8,7 +8,8 @@
 -- While the panel is open the car gets no input (Controls).
 --
 -- Under the INVITE button, a SQUAD badge shows the run payout bonus while
--- Roblox friends play in the same server (the SquadFriends attribute).
+-- Roblox friends play in the same server (the SquadFriends attribute). On the
+-- phone layout it sits in the MENU tray (TopBar).
 --
 -- Rewards arriving on ReplicatedStorage.InviteReward show as a notification
 -- with the purchase sound.
@@ -21,6 +22,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Invites = require(ReplicatedStorage.Invites)
 local Tuning = require(ReplicatedStorage.Tuning)
+local TopBar = require(script.Parent.TopBar)
 local UiStyle = require(script.Parent.UiStyle)
 
 local InviteMenu = {}
@@ -67,13 +69,11 @@ local function build()
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 5 -- above the HUD and touch buttons
 
-	-- Top right, in the Roblox top bar so the player list can't cover it. Left
-	-- of the CONTROLS button.
+	-- In the top bar (TopBar).
 	local openButton = UiStyle.sticker("Open", gui, "INVITE")
-	openButton.AnchorPoint = Vector2.new(1, 1)
-	openButton.Position = UDim2.new(1, -140, 0, -4)
 	openButton.Size = UDim2.fromOffset(120, 32)
 	UiStyle.springy(openButton)
+	TopBar.add("Invite", openButton)
 
 	local squad = UiStyle.text("Squad", gui, 18, true)
 	squad.TextColor3 = UiStyle.Cash
@@ -82,6 +82,7 @@ local function build()
 	squad.Position = UDim2.new(0.5, -146, 0, 36)
 	squad.Size = UDim2.fromOffset(160, 24)
 	squad.Visible = false
+	TopBar.addSquad(squad)
 
 	local function refreshSquad()
 		local friends = player:GetAttribute("SquadFriends")

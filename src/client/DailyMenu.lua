@@ -20,6 +20,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local DailyReward = require(ReplicatedStorage.DailyReward)
 local Tuning = require(ReplicatedStorage.Tuning)
+local TopBar = require(script.Parent.TopBar)
 local UiStyle = require(script.Parent.UiStyle)
 
 local DailyMenu = {}
@@ -74,11 +75,8 @@ local function build()
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 5 -- above the HUD and touch buttons
 
-	-- Top right, in the Roblox top bar so the player list can't cover it. Left
-	-- of the TELEPORT button.
+	-- In the top bar (TopBar).
 	local openButton = UiStyle.sticker("Open", gui, "DAILY")
-	openButton.AnchorPoint = Vector2.new(1, 1)
-	openButton.Position = UDim2.new(1, -396, 0, -4)
 	openButton.Size = UDim2.fromOffset(120, 32)
 	UiStyle.springy(openButton)
 
@@ -97,6 +95,7 @@ local function build()
 	badge.Parent = openButton
 	UiStyle.corner(badge, 11)
 	UiStyle.stroke(badge, 2, Color3.new(1, 1, 1), true)
+	TopBar.add("Daily", openButton)
 
 	local panel, close = UiStyle.panel(gui, "DAILY", Vector2.new(420, 520))
 	local top = UiStyle.HeaderHeight

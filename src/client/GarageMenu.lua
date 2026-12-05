@@ -14,9 +14,8 @@
 -- Within Tuning.Garage.Reach of a model tagged Garage, the ring painted on
 -- the ground (GarageRing), it opens in full with G or E (E shows the Cars tab)
 -- on a keyboard, or the GARAGE button that shows inside the ring. Anywhere
--- else, the GARAGE button at the left end of the top right row (left of
--- REPLAY while it shows) opens it away from a garage while the car is on the
--- ground: only the Upgrades, Cars and Event tabs. C on a
+-- else, the GARAGE button in the top bar (TopBar) opens it away from a
+-- garage while the car is on the ground: only the Upgrades, Cars and Event tabs. C on a
 -- keyboard and X on a gamepad open it either way, on the Upgrades tab while
 -- a level is affordable and no new car is, otherwise the Cars tab. The same
 -- keys, the panel's X button, and gamepad B close it. During bone rain the
@@ -62,18 +61,13 @@ local CarPreview = require(script.Parent.CarPreview)
 local DinoSpin = require(script.Parent.DinoSpin)
 local RebirthChip = require(script.Parent.RebirthChip)
 local RebirthConfirm = require(script.Parent.RebirthConfirm)
-local ReplayControls = require(script.Parent.ReplayControls)
+local TopBar = require(script.Parent.TopBar)
 local UiStyle = require(script.Parent.UiStyle)
 
 local GarageMenu = {}
 
 local GARAGE_TAG = "Garage"
 local CAR_ICON = "🚗" -- the badges' look while a new car is affordable
--- The centers of the away GARAGE button's spots in the top right row of 120
--- by 32 stickers, 128 apart: where REPLAY sits (ReplayControls), and one
--- further left.
-local AWAY_BY_DAILY = UDim2.new(1, -584, 0, -20)
-local AWAY_BY_REPLAY = UDim2.new(1, -712, 0, -20)
 
 type Tab = "Upgrades" | "Cars" | "Limiteds" | "Bones" | "Event"
 
@@ -323,18 +317,15 @@ local function build()
 	UiStyle.springy(openButton)
 	local garageAlert = UiStyle.alert(openButton)
 
-	-- Whenever the ring's GARAGE button isn't showing. Top right, in the
-	-- Roblox top bar like the row it ends: left of REPLAY while that shows,
-	-- otherwise in its place left of DAILY.
+	-- Whenever the ring's GARAGE button isn't showing, in the top bar (TopBar).
 	local awayButton = UiStyle.sticker("Away", gui, "GARAGE")
-	awayButton.AnchorPoint = Vector2.new(0.5, 0.5)
-	awayButton.Position = AWAY_BY_DAILY
 	awayButton.Size = UDim2.fromOffset(120, 32)
 	awayButton.Visible = false
 	awayButton.Active = false
 	awayButton.Selectable = false
 	UiStyle.springy(awayButton)
 	local awayAlert = UiStyle.alert(awayButton)
+	TopBar.add("Garage", awayButton)
 
 	local panel, close = UiStyle.panel(gui, "GARAGE", Vector2.new(600, 460))
 	local top = UiStyle.HeaderHeight
@@ -1277,7 +1268,6 @@ local function build()
 
 	-- The car previews only spin while someone can see them.
 	RunService.RenderStepped:Connect(function(dt: number)
-		awayButton.Position = if ReplayControls.buttonShown() then AWAY_BY_REPLAY else AWAY_BY_DAILY
 		if open and tab == "Cars" then
 			for _, r in carRows do
 				r.preview.spin(dt)

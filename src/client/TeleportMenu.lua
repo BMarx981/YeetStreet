@@ -16,6 +16,7 @@ local UserInputService = game:GetService("UserInputService")
 local MapLayout = require(ReplicatedStorage.MapLayout)
 local ParkLooks = require(ReplicatedStorage.ParkLooks)
 local Tuning = require(ReplicatedStorage.Tuning)
+local TopBar = require(script.Parent.TopBar)
 local UiStyle = require(script.Parent.UiStyle)
 
 local TeleportMenu = {}
@@ -38,13 +39,11 @@ local function build()
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 5 -- above the HUD and touch buttons
 
-	-- Top right, in the Roblox top bar so the player list can't cover it. Left
-	-- of the INVITE button.
+	-- In the top bar (TopBar).
 	local openButton = UiStyle.sticker("Open", gui, "TELEPORT")
-	openButton.AnchorPoint = Vector2.new(1, 1)
-	openButton.Position = UDim2.new(1, -268, 0, -4)
 	openButton.Size = UDim2.fromOffset(120, 32)
 	UiStyle.springy(openButton)
+	TopBar.add("Teleport", openButton)
 
 	local panel, close = UiStyle.panel(gui, "TELEPORT", Vector2.new(380, 560))
 	local top = UiStyle.HeaderHeight

@@ -26,6 +26,7 @@ local ReplayTape = require(ReplicatedStorage.ReplayTape)
 local Tuning = require(ReplicatedStorage.Tuning)
 local ReplayPlayer = require(script.Parent.ReplayPlayer)
 local ReplayRecorder = require(script.Parent.ReplayRecorder)
+local TopBar = require(script.Parent.TopBar)
 local UiStyle = require(script.Parent.UiStyle)
 
 local R = Tuning.Replay
@@ -67,7 +68,6 @@ local ReplayControls = {}
 
 local started = false
 local driving = false
-local buttonShown = false
 
 local function isPress(input: InputObject): boolean
 	return input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch
@@ -89,15 +89,13 @@ local function build(toggle: () -> (), play: (ReplayRecorder.Replay) -> ())
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 5 -- above the HUD and touch buttons
 
-	-- Top right, in the Roblox top bar so the player list can't cover it. Left
-	-- of the DAILY button, so no hole shows while it is hidden.
+	-- In the top bar (TopBar).
 	local open = UiStyle.sticker("Open", gui, "REPLAY")
-	open.AnchorPoint = Vector2.new(1, 1)
-	open.Position = UDim2.new(1, -524, 0, -4)
 	open.Size = UDim2.fromOffset(120, 32)
 	open.Visible = false
 	UiStyle.springy(open)
 	open.Activated:Connect(toggle)
+	TopBar.add("Replay", open)
 
 	-- Above the bottom edge, clear of the admin command bar.
 	local bar = Instance.new("Frame")
@@ -259,7 +257,6 @@ local function build(toggle: () -> (), play: (ReplayRecorder.Replay) -> ())
 		local clock = ReplayPlayer.clock()
 		local last = ReplayRecorder.last()
 		open.Visible = driving and last ~= nil and clock == nil
-		buttonShown = open.Visible
 		if last ~= shown then
 			shown = last
 			if open.Visible then
@@ -307,8 +304,4 @@ end
 
 -- Whether the REPLAY button is showing, so the away GARAGE button
 -- (GarageMenu) can sit left of it.
-function ReplayControls.buttonShown(): boolean
-	return buttonShown
-end
-
 return ReplayControls
