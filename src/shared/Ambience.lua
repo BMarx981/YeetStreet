@@ -1,7 +1,7 @@
 --!strict
 -- Ambience (ModuleScript) -> ReplicatedStorage.Ambience
 -- How loud a park's background loop is for a camera at a height above the
--- ground, like Downtown's city sound (Tuning.CitySounds): full up to
+-- ground, like Downtown's city sound (Tuning.ParkSounds): full up to
 -- Height.Full, then fading evenly to Height.Least of it by Height.Quiet and
 -- staying there above it.
 

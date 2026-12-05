@@ -5006,11 +5006,15 @@ Tuning.LagoonSounds = {
 	UnderJungle = 0.2,
 }
 
--- Downtown's city sound (CitySound): a loop that fades in over Fade seconds
--- while the camera is over the City area and out when it leaves, quieter
--- high above the rooftops (Ambience.heightShare, heights above the floor).
-Tuning.CitySounds = {
-	City = { Id = "rbxassetid://9112891671", Volume = 0.4 }, -- Urban Traffic 3
+-- Each park's background loop (ParkSounds), keyed by its Tuning.Map.Areas
+-- Id: it fades in over Fade seconds while the camera is over that area and
+-- out when it leaves, quieter high above the park (Ambience.heightShare,
+-- heights above the floor).
+Tuning.ParkSounds = {
+	Loops = {
+		City = { Id = "rbxassetid://9112891671", Volume = 0.4 }, -- Urban Traffic 3
+		Scrapyard = { Id = "rbxassetid://9112838931", Volume = 0.35 }, -- Oil Refinery Ambience 2
+	},
 	Fade = 1.5,
 	Height = { Full = 300, Quiet = 900, Least = 0.3 },
 }
