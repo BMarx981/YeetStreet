@@ -821,6 +821,53 @@ To playtest, since feel can't be unit tested:
 
 After publishing, a short session on a real phone checks the safe area and the stick by hand.
 
+## VR
+
+Players in a headset hold a steering wheel in front of them and drive and fly from the driver's seat. A check of the code on Dec 4 found:
+
+- Every input already goes through one function, Controls.read, which fills in steer, throttle, pitch, roll, jets, reset, exit, wings, and fire. VR only needs a new way to fill in that frame. The server scores runs from the car's motion, so scoring, stats, and saves don't change.
+- The car controller already feeds throttle into pitch in the air, the same as W and S on a keyboard. Push for gas on the ground is push for nose down in the air with no change to flight code.
+- ChaseCamera rolls in tubes, shakes near top speed, widens the FOV, and punches the zoom on a PERFECT landing. In a headset all of these cause sickness. Eight more modules also take over the camera: EruptionCamera, MissileCamera, TornadoCamera, CrusherCamera, ShredderCamera, SiloTrapsLook, ReplayCamera, and CarPreview.
+- Roblox adds head tracking on top of the script's camera (Camera.HeadLocked, on by default), and VRService:GetUserCFrame gives each hand's position.
+- Not confirmed in the docs: which KeyCodes the Quest 2 controllers report. They are believed to show up as Gamepad1 (trigger as ButtonR2, grip as ButtonR1). If so, today's gamepad code would read them too, and the VR branch must replace it.
+- Quest Link, the way to run Studio Play in a Quest, is Windows only, so tests on Brian's Mac mean publishing and playing on the headset.
+
+Picks (Dec 4):
+
+- **Headset:** Quest 2. It is the weakest Quest, so it sets the performance bar of 72 frames a second.
+- **Camera:** the driver's point of view, from the seat.
+- **Wheel:** the grip buttons hold the wheel. Turning it steers on the ground and spins the car in the air, the same as steer does now.
+- **Yoke:** pushing the wheel away is gas on the ground and nose down in the air. Pulling it back is brake or reverse on the ground and nose up in the air. The rest point is where the hands are when they grab the wheel.
+- **Thrusters (Jets):** right trigger.
+- **Other buttons:** right stick left and right rolls (once roll is unlocked), A resets, B fires, X is wings or rotor, Y gets out of the car. The left stick and left trigger are left free.
+
+Steps, one diff each:
+
+1. A probe for the headset: an admin-only client readout that shows VREnabled, both hand positions, and which KeyCodes fire, to confirm the button map before anything is built on it.
+2. Pure math with tests: a VrWheel module that turns hand positions and the grab rest point into steer (wheel angle) and throttle (push and pull), with deadzones, full lock, and centering on let go. Numbers go in Tuning.
+3. The VR branch in Controls.read: wheel steer, yoke throttle, right trigger jets, and the button map. It replaces the gamepad read in VR.
+4. A wheel at the hands: client-only and cosmetic, with no collisions, turning with steer and moving with the yoke.
+5. A VrCamera for the driver's seat: one eye point on the shared collision box, so it works for every car. No roll from the camera script, shake, FOV change, hit-stop, or speed lines. The driver's own head and any car parts that block the view hide on that player's screen. The view recenters on sitting, and the edges darken while the car spins fast.
+6. The other eight cameras in VR: each cuts to black and back instead of swooping. The replay watches from a fixed spot near the flight.
+7. HUD and menus: score, combo, and fuel go on a dashboard on the wheel. Menus use Roblox's VR panel and laser pointer and are checked one by one. Touch controls hide, the CONTROLS panel gets a VR page, and tutorial hints name the VR buttons.
+8. A Quest 2 speed pass: frame rate in each park on the headset, a check that streaming is on, and cuts where it drops under 72.
+9. VR turned on in the experience's supported devices once Brian signs off.
+
+Still open:
+
+- **Steady horizon:** a comfort option that keeps the view level while the car flips. Decided after the first headset ride without it.
+- **Where to test:** a test place in the live universe runs as live (IsStudio is false), so it would use the live save store and send live analytics. A separate private experience avoids both but has no saves.
+- **Wheel axis in the air:** spinning the wheel spins the car, as on keyboard. A plane yoke rolls instead. Checked on the first headset ride.
+
+To playtest, since feel can't be unit tested:
+
+- Full lock at 90 degrees of wheel turn. Try 60 to 120.
+- Full gas or full nose down at about 18 cm of push. Try 12 to 25 cm, and check how tired arms get on the drive to a launcher.
+- Deadzones of about 3 degrees of turn and 2 cm of push.
+- Edge darkening above a spin of about 90 degrees a second.
+- The eye point's height and how far back it sits, for a clear view over the nose.
+- Flips, corkscrew tubes, tornados, and the eruption ride for comfort.
+
 ## Technical approach
 
 The client drives and flies the car for smooth feel; the server owns stats, cash, and scores.
@@ -847,7 +894,7 @@ Nothing past M0 starts until flight feels fun with one car and one ramp.
 | M4 Obby | Obby world 1 with checkpoints | 20 stages clearable with mid tier jets | Done Dec 1. Signed off by Brian |
 | M5 Social | Leaderboards, replays, launcher record signs | Other players can watch your best run | Done Dec 1. Signed off by Brian with replays of your own runs, global leaderboards, and launcher record signs. Watching other players' runs and callout banners were dropped |
 | M6 Rebirth | Rebirth flow, rebirth cars, obby world 2 | A full rebirth cycle works end to end | Built: rebirth, pay multiplier, rebirth cars, trails, nameplate, and rebirth board. Done Dec 2. Signed off by Brian after a scripted full cycle (rebirths 1 to 5, one button fix) and the rebirth chip. Obby world 2 waits until later |
-| M7 Launch | Polish, icon, thumbnails, mobile testing | Public release | Public, open to all ages by Dec 2. Icon and thumbnails done. Release fixes Dec 2 (filtered :global, admins by UserId, failed load and leave save). Phone layout pass started Dec 3. Phone controls planned Dec 4 |
+| M7 Launch | Polish, icon, thumbnails, mobile testing | Public release | Public, open to all ages by Dec 2. Icon and thumbnails done. Release fixes Dec 2 (filtered :global, admins by UserId, failed load and leave save). Phone layout pass started Dec 3. Phone controls planned Dec 4. VR planned Dec 4 |
 
 ### Built outside the milestones
 
