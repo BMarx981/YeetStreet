@@ -5,7 +5,8 @@
 -- BOOSTERS in 4:12"), or the time left in the one on now in yellow, and a
 -- banner with a sound when one starts. Reads
 -- the workspace attributes EventService sets. Steps aside while a replay
--- plays, like the rest of the HUD.
+-- plays, like the rest of the HUD. In the phone's clean flight mode
+-- (CleanFlight) the banner waits for landing; the fanfare doesn't.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,6 +15,7 @@ local SoundService = game:GetService("SoundService")
 
 local TimedEvents = require(ReplicatedStorage.TimedEvents)
 local Tuning = require(ReplicatedStorage.Tuning)
+local CleanFlight = require(script.Parent.CleanFlight)
 local ReplayPlayer = require(script.Parent.ReplayPlayer)
 local TimerChip = require(script.Parent.TimerChip)
 local UiStyle = require(script.Parent.UiStyle)
@@ -73,6 +75,8 @@ gui.Parent = player:WaitForChild("PlayerGui")
 
 local shownEvent: string? = workspace:GetAttribute("Event") :: string?
 local bannerUntil = 0
+local bannerEvent: string? = nil -- the event the banner shows
+local waiting: string? = nil -- an event whose banner waits for landing
 
 local function iconOf(name: string): string
 	return TE.Icons[name] or ""
@@ -82,14 +86,40 @@ local function titleOf(name: any): string
 	return if typeof(name) == "string" then TE.Titles[name] or name else ""
 end
 
-local function showBanner(name: string)
+local function raise(name: string)
 	title.Text = `{titleOf(name)}!`
 	blurb.Text = TE.Blurbs[name] or ""
 	banner.Visible = true
+	bannerEvent = name
 	bannerUntil = os.clock() + TE.BannerTime
 	UiStyle.bounce(banner)
-	fanfare:Play()
 end
+
+local function showBanner(name: string)
+	fanfare:Play()
+	if CleanFlight.active() then
+		waiting = name
+	else
+		raise(name)
+	end
+end
+
+-- A banner up when clean flight starts comes back after landing, in full,
+-- if its event is still on.
+CleanFlight.onChanged(function(on: boolean)
+	if on then
+		if banner.Visible then
+			banner.Visible = false
+			waiting = bannerEvent
+		end
+		return
+	end
+	local name = waiting
+	waiting = nil
+	if name and workspace:GetAttribute("Event") == name then
+		raise(name)
+	end
+end)
 
 -- A player who joins mid-event gets the banner too.
 if shownEvent then

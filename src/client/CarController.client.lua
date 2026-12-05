@@ -93,6 +93,7 @@ local Wading = require(ReplicatedStorage.Wading)
 local WreckingBalls = require(ReplicatedStorage.WreckingBalls)
 local CarSounds = require(script.Parent.CarSounds)
 local ChaseCamera = require(script.Parent.ChaseCamera)
+local CleanFlight = require(script.Parent.CleanFlight)
 local CrusherCamera = require(script.Parent.CrusherCamera)
 local EruptionCamera = require(script.Parent.EruptionCamera)
 local ForcefieldBurst = require(script.Parent.ForcefieldBurst)
@@ -1196,6 +1197,7 @@ local function leave()
 	hudHidden = false
 	ReplayControls.setDriving(false)
 	TopBar.setDriving(false)
+	CleanFlight.reset()
 	ChaseCamera.release()
 	-- Re-enable jumping now that the player is on foot.
 	local character = player.Character
@@ -1331,6 +1333,7 @@ RunService:BindToRenderStep("YeetStreetCamera", Enum.RenderPriority.Camera.Value
 		burning
 	)
 	TouchControls.step(contact.airborne, dt)
+	CleanFlight.step(contact.airborne, dt)
 end)
 
 -- Jumping is disabled while driving so the Space key is free for jets.

@@ -13,10 +13,15 @@
 --
 -- The buttons move into this module's ScreenGui. A closed tray hides them by
 -- hiding itself, so the menus can keep setting their own buttons' Visible.
+--
+-- In the phone's clean flight mode (CleanFlight) the tray closes and the row
+-- fades, coming back after landing.
 
 local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
+local CleanFlight = require(script.Parent.CleanFlight)
 local UiStyle = require(script.Parent.UiStyle)
 
 local TopBar = {}
@@ -30,6 +35,8 @@ local ROW_Y = -20 -- the row's middle, above the top of the game's area
 local TRAY_ITEM = Vector2.new(150, 40)
 local TRAY_GAP = 8
 local SQUAD_HEIGHT = 24
+local FADED = 0.75 -- how far toward see-through the row fades in clean flight
+local FADE = TweenInfo.new(0.25)
 
 -- From the right.
 local ROW: { Slot } = { "Controls", "Invite", "Teleport", "Daily", "Replay", "Garage" }
@@ -62,6 +69,8 @@ local trayOpen = false
 local driving = false
 local compact = false
 local exitCar: () -> () = function() end
+-- Each faded part's transparencies from before it faded, to fade back to.
+local unfaded: { [Instance]: { [string]: number } } = {}
 local getCar: () -> () = function() end
 
 local place: () -> () -- forward declaration so build() can hook it up
@@ -76,6 +85,48 @@ end
 local function setTray(open: boolean)
 	trayOpen = open
 	place()
+end
+
+local function seeThrough(item: Instance): { string }
+	if item:IsA("TextButton") or item:IsA("TextLabel") then
+		return { "BackgroundTransparency", "TextTransparency" }
+	elseif item:IsA("UIStroke") then
+		return { "Transparency" }
+	elseif item:IsA("GuiObject") then
+		return { "BackgroundTransparency" }
+	end
+	return {}
+end
+
+-- Fades the phone row (`roots` and everything in them) toward see-through,
+-- or back to how it was.
+local function fade(roots: { Instance }, faded: boolean)
+	for _, root in roots do
+		local items = root:GetDescendants()
+		table.insert(items, root)
+		for _, item in items do
+			local saved = unfaded[item]
+			local goal = {}
+			if faded then
+				if not saved then
+					saved = {}
+					for _, name in seeThrough(item) do
+						(saved :: any)[name] = (item :: any)[name]
+					end
+					unfaded[item] = saved
+				end
+				for name, value in saved :: { [string]: number } do
+					goal[name] = value + (1 - value) * FADED
+				end
+			elseif saved then
+				goal = saved
+				unfaded[item] = nil
+			end
+			if next(goal) then
+				TweenService:Create(item, FADE, goal):Play()
+			end
+		end
+	end
 end
 
 local function build(): Parts
@@ -108,6 +159,20 @@ local function build(): Parts
 	exit.Activated:Connect(function()
 		setTray(false)
 		exitCar()
+	end)
+
+	CleanFlight.onChanged(function(on: boolean)
+		if on then
+			setTray(false)
+		end
+		local p = parts
+		if p then
+			local roots: { Instance } = { p.menu, p.car }
+			if buttons.Garage then
+				table.insert(roots, buttons.Garage)
+			end
+			fade(roots, on)
+		end
 	end)
 
 	gui.Parent = (Players.LocalPlayer :: Player):WaitForChild("PlayerGui")

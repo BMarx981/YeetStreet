@@ -10,7 +10,7 @@
 -- (GarageMenu), which can show a refused rebirth's reason on the chip.
 -- On the phone layout (UiStyle.compact) the touch buttons fill the right
 -- side, so a smaller chip sits top middle, and it hides while a menu or the
--- run card is up.
+-- run card is up, and in clean flight mode (CleanFlight).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -19,6 +19,7 @@ local TweenService = game:GetService("TweenService")
 
 local Rebirth = require(ReplicatedStorage.Rebirth)
 local Tuning = require(ReplicatedStorage.Tuning)
+local CleanFlight = require(script.Parent.CleanFlight)
 local Hud = require(script.Parent.Hud)
 local UiStyle = require(script.Parent.UiStyle)
 
@@ -156,7 +157,7 @@ function RebirthChip.new(parent: Instance, onTap: (problem: (string) -> ()) -> (
 
 	-- On the phone layout, menus and the run card show where the chip sits.
 	RunService.Heartbeat:Connect(function()
-		holder.Visible = not (UiStyle.compact() and (UiStyle.panelOpen() or Hud.cardShowing()))
+		holder.Visible = not (CleanFlight.active() or UiStyle.compact() and (UiStyle.panelOpen() or Hud.cardShowing()))
 	end)
 
 	local dismissed = false

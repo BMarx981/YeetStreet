@@ -5,13 +5,14 @@
 -- mouse is over a chip, or for Tuning.Hud.TimerTapShow seconds after a tap,
 -- since phones have no hover. EventHud and GoldenLook each own one, and Hud
 -- one for the clean streak above them. Hidden while a replay plays, like the
--- rest of the HUD.
+-- rest of the HUD, and in the phone's clean flight mode (CleanFlight).
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Tuning = require(ReplicatedStorage.Tuning)
+local CleanFlight = require(script.Parent.CleanFlight)
 local ReplayPlayer = require(script.Parent.ReplayPlayer)
 local UiStyle = require(script.Parent.UiStyle)
 
@@ -53,7 +54,7 @@ local function column(): Frame
 	list.Parent = frame
 	gui.Parent = (Players.LocalPlayer :: Player):WaitForChild("PlayerGui")
 	RunService.Heartbeat:Connect(function()
-		gui.Enabled = not ReplayPlayer.isPlaying()
+		gui.Enabled = not ReplayPlayer.isPlaying() and not CleanFlight.active()
 	end)
 	stack = frame
 	return frame

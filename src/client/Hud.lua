@@ -24,6 +24,7 @@ local Juice = require(ReplicatedStorage.Juice)
 local Rebirth = require(ReplicatedStorage.Rebirth)
 local Scoring = require(ReplicatedStorage.Scoring)
 local Tuning = require(ReplicatedStorage.Tuning)
+local CleanFlight = require(script.Parent.CleanFlight)
 local CloseCall = require(script.Parent.CloseCall)
 local TimerChip = require(script.Parent.TimerChip)
 local UiStyle = require(script.Parent.UiStyle)
@@ -507,6 +508,7 @@ local function build(): Parts
 
 	-- Bone counter: sits below the cash counter, reads from the leaderstats
 	-- "Bones" IntValue (created by DinoWeather when a bone is collected).
+	-- Hidden in the phone's clean flight mode (CleanFlight).
 	local bone = label("Bones", cashGui, 24)
 	bone.AnchorPoint = Vector2.new(0, 0)
 	bone.Position = UDim2.new(0.5, 146, 0, 64)
@@ -529,7 +531,7 @@ local function build(): Parts
 		bone.Text = `🦴 {withCommas(value)}`
 		if boneShown and value > boneShown then
 			boneEarned.Text = `+{withCommas(value - boneShown)}`
-			boneEarned.Visible = true
+			boneEarned.Visible = not CleanFlight.active()
 			UiStyle.bounce(bone)
 			boneEarnedShows += 1
 			local show = boneEarnedShows
@@ -541,6 +543,12 @@ local function build(): Parts
 		end
 		boneShown = value
 	end
+	CleanFlight.onChanged(function(on: boolean)
+		bone.Visible = not on
+		if on then
+			boneEarned.Visible = false
+		end
+	end)
 
 	-- The Bones IntValue is created lazily, so we need to find it when it appears.
 	local function connectBones()
