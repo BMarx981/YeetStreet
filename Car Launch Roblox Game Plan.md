@@ -777,6 +777,50 @@ All 7 steps done Dec 4, checked in Studio Play on a computer screen, an iPhone 1
 - In Studio the whole load takes about 7 seconds, so only the first tip or two show and SKIP barely appears. They were checked on a copy of the screen held open.
 - Not checked: the B button to skip on a gamepad, and a real phone on a live server.
 
+## Phone controls
+
+The Dec 3 phone layout pass fixed the run card, the rebirth chip, and the timer chips, but phones still have too much on screen to play well. A check of the code on Dec 4 found:
+
+- In a car, a phone can show up to 10 drive buttons, a 6-button top bar, cash and bones, timer chips, the rebirth chip, a speed readout, and the live score at once.
+- The drive buttons are fixed sizes and never scale with the screen. In a PlaneCar or HeliCar the right-hand stack is 304 points tall, and WINGS sits on RESET on most iPhones. The buttons also ignore the notch.
+- The top bar (CONTROLS, INVITE, TELEPORT, DAILY, REPLAY, GARAGE) is about 772 pixels wide, so GARAGE runs into Roblox's own icons or off the screen.
+- In flight, the rebirth chip sits on the live score, and the event banner covers the top of the screen for 4 seconds.
+- The tutorial prompt and its SKIP button sit on BRAKE and the roll buttons, so a new player can skip the tutorial by accident. The grind bar runs under the < and BRAKE buttons.
+- Two debug lines show to every player: the speed and airtime readout, and "Hit N slot" after a crash.
+- On touch, there is no way to get out of the car, or to get a car back while on foot.
+
+Picks (Dec 4):
+
+- **Top bar on phones:** GARAGE plus one MENU button. MENU opens a small tray with TELEPORT, DAILY, INVITE, CONTROLS, and REPLAY, and shows the DAILY "!" badge. Computers keep the row as it is.
+- **Thumbstick:** a stick at the bottom left replaces the < and > buttons. Sideways steers. Up and down tip the nose in the air, the same as the gamepad's left stick.
+- **ROLL only in the air:** the roll buttons hide on the ground. A HeliCar keeps DOWN and UP, since UP lifts it off.
+- **Scale to the screen:** drive buttons size from the screen height, never under 44 points, and stay inside the safe area. RESET moves to the top right under MENU, clear of WINGS.
+- **Clean flight mode on phones:** in the air, the rebirth chip, timer chips, squad label, and bones hide, and the top bar fades. Fuel, cash, the live score, and trick popups stay. Everything comes back after landing, with a short delay each way so small hops don't make the screen flicker.
+- **Debug lines:** shown only in Studio.
+
+Steps, one diff each:
+
+1. The speed readout and the hit line show only in Studio.
+2. Pure math with tests: the drive pad's scale from the screen height, the clean flight mode's on and off delays (Layout), and a TouchStick module that turns a thumb position into steer and pitch with a deadzone.
+3. The thumbstick in TouchControls, feeding steer and pitch the same way the gamepad stick does.
+4. Roll buttons hide on the ground after a short delay. HeliCar DOWN and UP always show.
+5. Drive buttons scale to the screen and keep to the safe area. RESET moves under MENU.
+6. A TopBar module lays out the menu buttons: a row on computers, GARAGE plus the MENU tray on phones. The squad label moves into the tray, and the tray gets EXIT CAR while driving. On foot, touch players get a CAR button.
+7. Clean flight mode: the chips, squad label, and bones hide in the air on phones, the top bar fades, and the event banner waits for landing.
+8. The rest of the phone overlaps, placed by screenshot: the tutorial and upgrade prompts move to the top middle, the grind bar sits under the fuel bar, the landing stamp sits between the thumb clusters, and the bone rain tile hides, since its timer chip says the same thing.
+9. The CONTROLS panel's touch section and the loading screen's touch tips match the new controls.
+
+Checked by screenshot in the device simulator on an iPhone SE-size phone, the iPhone 17 Pro, the Galaxy A06, an iPad, and Brian's Mac window, which must keep the computer layout. Scenes: on foot, in a car on the ground, in flight, the run card, a PlaneCar, a HeliCar, grinding, and the tutorial on a fresh save.
+
+To playtest, since feel can't be unit tested:
+
+- Stick size about 60 points with a 0.15 deadzone to start. Try deadzones from 0.1 to 0.25.
+- The roll buttons hide 0.3 seconds after landing.
+- Clean flight mode starts 0.4 seconds into the air and ends 0.6 seconds after landing.
+- FrogCar jumps, PlaneCar WINGS and FIRE, and HeliCar ROTOR, DOWN, and UP all still work.
+
+After publishing, a short session on a real phone checks the safe area and the stick by hand.
+
 ## Technical approach
 
 The client drives and flies the car for smooth feel; the server owns stats, cash, and scores.
@@ -803,7 +847,7 @@ Nothing past M0 starts until flight feels fun with one car and one ramp.
 | M4 Obby | Obby world 1 with checkpoints | 20 stages clearable with mid tier jets | Done Dec 1. Signed off by Brian |
 | M5 Social | Leaderboards, replays, launcher record signs | Other players can watch your best run | Done Dec 1. Signed off by Brian with replays of your own runs, global leaderboards, and launcher record signs. Watching other players' runs and callout banners were dropped |
 | M6 Rebirth | Rebirth flow, rebirth cars, obby world 2 | A full rebirth cycle works end to end | Built: rebirth, pay multiplier, rebirth cars, trails, nameplate, and rebirth board. Done Dec 2. Signed off by Brian after a scripted full cycle (rebirths 1 to 5, one button fix) and the rebirth chip. Obby world 2 waits until later |
-| M7 Launch | Polish, icon, thumbnails, mobile testing | Public release | Public, open to all ages by Dec 2. Icon and thumbnails done. Release fixes Dec 2 (filtered :global, admins by UserId, failed load and leave save). Phone layout pass started Dec 3 |
+| M7 Launch | Polish, icon, thumbnails, mobile testing | Public release | Public, open to all ages by Dec 2. Icon and thumbnails done. Release fixes Dec 2 (filtered :global, admins by UserId, failed load and leave save). Phone layout pass started Dec 3. Phone controls planned Dec 4 |
 
 ### Built outside the milestones
 
