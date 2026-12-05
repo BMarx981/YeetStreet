@@ -15,12 +15,17 @@
 -- The WINGS and FIRE buttons show only while the car is a PlaneCar
 -- (showPlane). In a HeliCar (showHeli), WINGS shows as ROTOR, and the roll
 -- buttons say DOWN and UP.
+--
+-- The roll buttons show only in the air (step), and hide a moment after
+-- landing (Tuning.Touch.RollButtons), so small bumps don't flash them off. A
+-- HeliCar always shows them, since UP lifts it off the ground.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local InputAxes = require(ReplicatedStorage.InputAxes)
+local Layout = require(ReplicatedStorage.Layout)
 local TouchStick = require(ReplicatedStorage.TouchStick)
 local Tuning = require(ReplicatedStorage.Tuning)
 
@@ -112,6 +117,8 @@ local gui: ScreenGui? = nil
 local planeShown = false
 local heliShown = false
 local PLANE_BUTTONS = { "Wings", "Fire" }
+-- Whether the car counts as in the air for the roll buttons.
+local rollAir = Layout.FLYING_START
 
 -- The touch holding the stick, where it landed and where it is now, and the
 -- knob that shows it.
@@ -134,8 +141,13 @@ end
 local function showForCar(screen: ScreenGui)
 	setButton(screen, "Wings", planeShown or heliShown, if heliShown then "ROTOR" else "WINGS")
 	setButton(screen, "Fire", planeShown)
-	setButton(screen, "RollLeft", true, if heliShown then "DOWN" else "ROLL <")
-	setButton(screen, "RollRight", true, if heliShown then "UP" else "ROLL >")
+	local roll = heliShown or rollAir.flying
+	setButton(screen, "RollLeft", roll, if heliShown then "DOWN" else "ROLL <")
+	setButton(screen, "RollRight", roll, if heliShown then "UP" else "ROLL >")
+	if not roll then
+		touches.RollLeft = nil
+		touches.RollRight = nil
+	end
 end
 
 local function isDown(name: string): boolean
@@ -314,6 +326,10 @@ function TouchControls.setVisible(visible: boolean)
 	if not visible then
 		table.clear(touches)
 		releaseStick()
+		rollAir = Layout.FLYING_START
+		if gui then
+			showForCar(gui)
+		end
 	end
 end
 
@@ -336,6 +352,16 @@ end
 function TouchControls.showHeli(shown: boolean)
 	heliShown = shown
 	if gui then
+		showForCar(gui)
+	end
+end
+
+-- Each frame while driving: whether the car is off the ground, for the roll
+-- buttons.
+function TouchControls.step(airborne: boolean, dt: number)
+	local was = rollAir.flying
+	rollAir = Layout.stepFlying(rollAir, airborne, dt, Tuning.Touch.RollButtons)
+	if rollAir.flying ~= was and gui then
 		showForCar(gui)
 	end
 end

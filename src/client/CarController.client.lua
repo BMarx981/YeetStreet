@@ -1327,6 +1327,7 @@ RunService:BindToRenderStep("YeetStreetCamera", Enum.RenderPriority.Camera.Value
 		if contact.airborne and not flying and not onMissile and not current.hull.Anchored then contact.airtime else nil,
 		burning
 	)
+	TouchControls.step(contact.airborne, dt)
 end)
 
 -- Jumping is disabled while driving so the Space key is free for jets.

@@ -1029,6 +1029,9 @@ Tuning.Layout = {
 Tuning.Touch = {
 	StickRadius = 60, -- points the thumb moves from the middle for a full push
 	StickDeadzone = 0.15, -- share of StickRadius that reads nothing
+	-- Seconds in the air before the roll buttons show, and on the ground
+	-- before they hide (Layout.stepFlying).
+	RollButtons = { On = 0, Off = 0.3 },
 }
 
 -- The nameplate over other players' cars (CarNameplate).
