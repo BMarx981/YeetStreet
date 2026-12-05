@@ -1,8 +1,8 @@
 --!strict
 -- Hud (ModuleScript) -> StarterPlayerScripts.Hud
 -- Jet fuel bar, the player's cash (from the Cash attribute Garage sets on the
--- player, with a short "+N" when it rises), a speed and airtime readout for
--- tuning feel, the hardest
+-- player, with a short "+N" when it rises), in Studio only a speed and airtime
+-- readout for tuning feel and the hardest
 -- recent hit the server measured (for picking toughness thresholds), and the run
 -- score: live while flying, a popup per trick, and a breakdown card when the
 -- run ends. A trick popup pops in big, colored by its points (Juice), dings
@@ -15,6 +15,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
@@ -34,8 +35,8 @@ local Hud = {}
 type Parts = {
 	gui: ScreenGui,
 	fill: Frame,
-	readout: TextLabel,
-	impact: TextLabel,
+	readout: TextLabel?, -- Studio only
+	impact: TextLabel?, -- Studio only
 	live: TextLabel,
 	liveGlow: UIStroke,
 	popup: TextLabel,
@@ -246,6 +247,38 @@ local function cardTitle(run: Scoring.Run, score: Scoring.Score): string
 	return if score.clean > 1 then "CLEAN LANDING" else "LANDED"
 end
 
+-- The speed and airtime readout and the hit line, for tuning feel and
+-- toughness. Only Studio shows them.
+local function buildTuningLines(gui: ScreenGui): (TextLabel, TextLabel)
+	local readout = Instance.new("TextLabel")
+	readout.Name = "Readout"
+	readout.AnchorPoint = Vector2.new(0.5, 0)
+	readout.Position = UDim2.new(0.5, 0, 0, 36)
+	readout.Size = UDim2.fromOffset(260, 28)
+	readout.BackgroundTransparency = 1
+	readout.Font = Enum.Font.GothamBold
+	readout.TextSize = 20
+	readout.TextColor3 = Color3.new(1, 1, 1)
+	readout.TextStrokeTransparency = 0.5
+	readout.Parent = gui
+
+	local impact = Instance.new("TextLabel")
+	impact.Name = "Impact"
+	-- Low and centered, clear of the chat window in the top left.
+	impact.AnchorPoint = Vector2.new(0.5, 0.5)
+	impact.Position = UDim2.fromScale(0.5, 0.7)
+	impact.Size = UDim2.fromOffset(320, 28)
+	impact.BackgroundTransparency = 1
+	impact.Font = Enum.Font.GothamBold
+	impact.TextSize = 20
+	impact.TextColor3 = Color3.new(1, 1, 1)
+	impact.TextStrokeTransparency = 0.5
+	impact.Visible = false
+	impact.Parent = gui
+
+	return readout, impact
+end
+
 local function build(): Parts
 	local player = Players.LocalPlayer :: Player
 	local gui = Instance.new("ScreenGui")
@@ -273,31 +306,10 @@ local function build(): Parts
 	fillCorner.CornerRadius = UDim.new(0, 8)
 	fillCorner.Parent = fill
 
-	local readout = Instance.new("TextLabel")
-	readout.Name = "Readout"
-	readout.AnchorPoint = Vector2.new(0.5, 0)
-	readout.Position = UDim2.new(0.5, 0, 0, 36)
-	readout.Size = UDim2.fromOffset(260, 28)
-	readout.BackgroundTransparency = 1
-	readout.Font = Enum.Font.GothamBold
-	readout.TextSize = 20
-	readout.TextColor3 = Color3.new(1, 1, 1)
-	readout.TextStrokeTransparency = 0.5
-	readout.Parent = gui
-
-	local impact = Instance.new("TextLabel")
-	impact.Name = "Impact"
-	-- Low and centered, clear of the chat window in the top left.
-	impact.AnchorPoint = Vector2.new(0.5, 0.5)
-	impact.Position = UDim2.fromScale(0.5, 0.7)
-	impact.Size = UDim2.fromOffset(320, 28)
-	impact.BackgroundTransparency = 1
-	impact.Font = Enum.Font.GothamBold
-	impact.TextSize = 20
-	impact.TextColor3 = Color3.new(1, 1, 1)
-	impact.TextStrokeTransparency = 0.5
-	impact.Visible = false
-	impact.Parent = gui
+	local readout: TextLabel?, impact: TextLabel? = nil, nil
+	if RunService:IsStudio() then
+		readout, impact = buildTuningLines(gui)
+	end
 
 	local live = label("LiveScore", gui, 34)
 	live.AnchorPoint = Vector2.new(0.5, 0)
@@ -597,24 +609,30 @@ function Hud.update(fuelFraction: number, speed: number, airtime: number?, burni
 	end
 	p.fill.Size = UDim2.fromScale(math.clamp(fuelFraction, 0, 1), 1)
 	p.fill.BackgroundColor3 = if burning then BURN_COLOR else FUEL_COLOR
-	local text = `{math.floor(speed + 0.5)} studs/s`
-	if airtime then
-		text ..= string.format("   air %.1fs", airtime)
+	local readout = p.readout
+	if readout then
+		local text = `{math.floor(speed + 0.5)} studs/s`
+		if airtime then
+			text ..= string.format("   air %.1fs", airtime)
+		end
+		readout.Text = text
 	end
-	p.readout.Text = text
 
 	local now = os.clock()
 	p.popup.Visible = now < popupUntil
 	p.card.Visible = now < cardUntil
-	p.impact.Visible = now < impactUntil
+	local impact = p.impact
+	if impact then
+		impact.Visible = now < impactUntil
+	end
 end
 
 -- A hit the server measured, in studs per second, the toughness it cost, and
 -- what is left. Keeps showing the hardest one until ImpactTime passes without
 -- a harder one.
 function Hud.impact(strength: number, slot: string, inRun: boolean, damage: number, toughnessLeft: number)
-	local p = parts
-	if not p then
+	local line = parts and parts.impact
+	if not line then
 		return
 	end
 	local now = os.clock()
@@ -624,7 +642,7 @@ function Hud.impact(strength: number, slot: string, inRun: boolean, damage: numb
 	impactShown = strength
 	impactUntil = now + H.ImpactTime
 	local cost = if damage > 0 then `  -{round(damage)}, {round(toughnessLeft)} left` else ""
-	p.impact.Text = `Hit {round(strength)} {slot}{if inRun then "" else " (no run)"}{cost}`
+	line.Text = `Hit {round(strength)} {slot}{if inRun then "" else " (no run)"}{cost}`
 end
 
 -- Grows and recolors the live score for a combo tier, with a bounce on the

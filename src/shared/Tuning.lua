@@ -1014,6 +1014,21 @@ Tuning.RebirthChip = {
 -- computer windows, and the computer layout still fits at about 490.
 Tuning.Layout = {
 	CompactHeight = 450,
+	-- The drive pad (TouchControls) scales with the screen height
+	-- (Layout.padScale): full size at PadHeight, never bigger than PadMaxScale,
+	-- and its smallest button never under MinButton points.
+	PadHeight = 500,
+	PadMaxScale = 1,
+	MinButton = 44,
+	-- Clean flight mode on phones (Layout.stepFlying): seconds in the air
+	-- before it starts, and on the ground before it ends.
+	CleanFlight = { On = 0.4, Off = 0.6 },
+}
+
+-- The phone's thumbstick (TouchStick). Feel only.
+Tuning.Touch = {
+	StickRadius = 60, -- points the thumb moves from the middle for a full push
+	StickDeadzone = 0.15, -- share of StickRadius that reads nothing
 }
 
 -- The nameplate over other players' cars (CarNameplate).
