@@ -127,7 +127,7 @@ function Controls.read(): Frame
 		}),
 		jet = key({ K.LeftShift, K.RightShift }) or padJet or touch.jet,
 		exit = key({ K.Space }),
-		reset = key({ K.R }) or padReset or touch.reset,
+		reset = key({ K.R }) or padReset,
 		wings = key({ K.F }) or padWings or touch.wings,
 		fire = key({ K.X })
 			or (not typing and UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1))

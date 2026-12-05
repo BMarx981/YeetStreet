@@ -49,7 +49,7 @@ LoadFlight.Tips = {
 	Touch = {
 		"Hold JETS in the air to fire your jets",
 		"Roll with ROLL < and > for trick points",
-		"Stuck? Tap RESET to reset your car",
+		"Stuck? Tap MENU, then RESET",
 		"Crashes pay too. Smash into stuff!",
 		"Upgrade Jets in the GARAGE to fly farther",
 		"Rebirth to multiply your pay",

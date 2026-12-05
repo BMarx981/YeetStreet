@@ -1548,8 +1548,8 @@ TeleportMenu.start()
 InviteMenu.start()
 DailyMenu.start()
 ControlsMenu.start()
--- EXIT CAR and CAR on the phone layout do what Space and Z do.
-TopBar.start(function()
+-- RESET, EXIT CAR, and CAR on the phone layout do what R, Space, and Z do.
+TopBar.start(resetCar, function()
 	requestExit()
 end, function()
 	if spawnRemote then

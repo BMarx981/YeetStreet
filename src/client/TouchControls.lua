@@ -22,8 +22,8 @@
 --
 -- The sizes below are for a screen PadHeight tall (Tuning.Layout). The pad
 -- scales with the screen (Layout.padScale) and keeps to the device's safe
--- area, clear of the notch. RESET keeps its size at the top right, under the
--- top bar, and the right stack shrinks if it needs to fit under it.
+-- area, clear of the notch. The right stack shrinks if it needs to, to fit
+-- under the top bar. RESET is in the MENU tray (TopBar).
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -39,7 +39,7 @@ local STICK = Tuning.Touch
 local KNOB_SIZE = 56
 local TEXT_SIZE = 20
 local CORNER = 18
-local RESET_GAP = 8 -- points between RESET and the top bar, and under RESET
+local TOP_GAP = 8 -- points between the top bar and the right stack
 local STICK_EDGE = 24 -- points from the stick to the right and bottom edges
 
 local TouchControls = {}
@@ -49,7 +49,6 @@ export type Frame = {
 	throttle: number,
 	roll: number,
 	jet: boolean,
-	reset: boolean,
 	wings: boolean,
 	fire: boolean,
 }
@@ -60,7 +59,6 @@ type ButtonSpec = {
 	anchor: Vector2,
 	position: UDim2,
 	size: UDim2,
-	top: boolean?, -- full size under the top bar, not scaled with the pad
 }
 
 local BUTTONS: { ButtonSpec } = {
@@ -99,14 +97,6 @@ local BUTTONS: { ButtonSpec } = {
 		position = UDim2.new(1, -24, 1, -156),
 		size = UDim2.fromOffset(110, 56),
 	},
-	{
-		name = "Reset",
-		label = "RESET",
-		anchor = Vector2.new(1, 0),
-		position = UDim2.new(1, -24, 0, 72),
-		size = UDim2.fromOffset(88, 44),
-		top = true,
-	},
 }
 
 local SPECS: { [string]: ButtonSpec } = {}
@@ -114,9 +104,7 @@ local SPECS: { [string]: ButtonSpec } = {}
 local SMALLEST = math.huge
 for _, spec in BUTTONS do
 	SPECS[spec.name] = spec
-	if not spec.top then
-		SMALLEST = math.min(SMALLEST, spec.size.X.Offset, spec.size.Y.Offset)
-	end
+	SMALLEST = math.min(SMALLEST, spec.size.X.Offset, spec.size.Y.Offset)
 end
 
 -- How far up from the bottom of the screen a button reaches, at scale 1.
@@ -317,24 +305,18 @@ local function scaled(dim: UDim, scale: number): UDim
 	return UDim.new(dim.Scale, dim.Offset * scale)
 end
 
--- Sizes the pad for the screen and the car's buttons, and puts RESET under
--- the top bar. The right stack (up to WINGS when it shows, else the stick)
--- must fit under RESET.
+-- Sizes the pad for the screen and the car's buttons. The right stack (up to
+-- WINGS when it shows, else the stick) must fit under the top bar.
 local function place(screen: ScreenGui)
 	local height = screen.AbsoluteSize.Y
 	local inset = GuiService:GetGuiInset()
-	local resetTop = inset.Y + RESET_GAP
-	local room = height - resetTop - SPECS.Reset.size.Y.Offset - RESET_GAP
+	local room = height - inset.Y - TOP_GAP
 	local stack = if planeShown or heliShown then reach("Wings") else STICK_EDGE + 2 * STICK.StickRadius
 	local scale = Layout.padScale(height, SMALLEST, stack, room, Tuning.Layout)
 
 	for _, spec in BUTTONS do
 		local button = screen:FindFirstChild(spec.name)
 		if not (button and button:IsA("TextButton")) then
-			continue
-		end
-		if spec.top then
-			button.Position = UDim2.new(spec.position.X, UDim.new(0, resetTop))
 			continue
 		end
 		button.Position = UDim2.new(scaled(spec.position.X, scale), scaled(spec.position.Y, scale))
@@ -366,7 +348,7 @@ local function build(): ScreenGui
 	screen.ResetOnSpawn = false
 	screen.IgnoreGuiInset = true
 	-- Clear of the notch and other cutouts, but under the top bar's space,
-	-- which RESET keeps clear of itself.
+	-- which the right stack keeps clear of itself.
 	screen.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 	screen.Parent = (Players.LocalPlayer :: Player):WaitForChild("PlayerGui")
 	buildStick(screen)
@@ -445,7 +427,6 @@ function TouchControls.read(): Frame
 		throttle = throttle,
 		roll = InputAxes.fromKeys(isDown("RollLeft"), isDown("RollRight")),
 		jet = isDown("Jet"),
-		reset = isDown("Reset"),
 		wings = isDown("Wings"),
 		fire = isDown("Fire"),
 	}

@@ -60,6 +60,13 @@ local function column(): Frame
 	return frame
 end
 
+-- Puts something else in the column, such as the phone's rebirth chip
+-- (RebirthChip); `order` places it like a chip's.
+function TimerChip.add(item: GuiObject, order: number)
+	item.LayoutOrder = order
+	item.Parent = column()
+end
+
 -- A hidden chip; `order` places it in the column, lowest at the top.
 function TimerChip.new(name: string, order: number): Chip
 	local chip = Instance.new("TextButton")

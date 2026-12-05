@@ -92,7 +92,7 @@ local TOUCH: { Group } = {
 		rows = {
 			{ key = "CAR", what = "Get your car (when on foot)" },
 			{ key = "EXIT CAR", what = "Hop out of your car (in MENU)" },
-			{ key = "RESET", what = "Reset your car" },
+			{ key = "RESET", what = "Reset your car (in MENU)" },
 		},
 	},
 	{

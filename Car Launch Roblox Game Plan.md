@@ -831,10 +831,10 @@ All 9 steps done Dec 5, checked in Studio Play on the iPhone 17 Pro, the Galaxy 
 - On phones the tutorial and upgrade prompts step aside while the short run card is up.
 - The admin command bar focused its text box at every join, which opened the phone keyboard for admins. It no longer does on touch screens.
 - The tutorial's touch lines named GAS, BRAKE, and < and >. They now name the stick.
+- Later Dec 5: RESET moved into the MENU tray, since at the top right it covered the cash number on 666 wide phones. On phones the rebirth chip covered the driver, so it became a small chip in the timer column at the top left: the percent and an x, or a small REBIRTH! button.
 
 Still open:
 
-- On 666 wide phones (iPhone 7 and SE), RESET covers the end of the cash number.
 - Not checked: a real phone on a live server, MENU's "!" badge when the daily reward is ready, and REPLAY in the tray.
 
 ## VR

@@ -7,8 +7,8 @@
 -- REPLAY, and GARAGE, from the right. A hidden button leaves no hole.
 --
 -- The phone layout (UiStyle.compact) gets GARAGE and a MENU button. MENU
--- opens a tray under it with TELEPORT, DAILY, INVITE, CONTROLS, REPLAY, EXIT
--- CAR while driving, and the squad label, and shows DAILY's "!" badge. On
+-- opens a tray under it with TELEPORT, DAILY, INVITE, CONTROLS, REPLAY, RESET
+-- and EXIT CAR while driving, and the squad label, and shows DAILY's "!" badge. On
 -- foot, touch screens also get a CAR button, which does what Z does.
 --
 -- The buttons move into this module's ScreenGui. A closed tray hides them by
@@ -57,6 +57,7 @@ type Parts = {
 	menu: TextButton,
 	menuBadge: TextLabel,
 	car: TextButton,
+	reset: TextButton,
 	exit: TextButton,
 	tray: Frame,
 }
@@ -69,6 +70,7 @@ local trayOpen = false
 local driving = false
 local compact = false
 local exitCar: () -> () = function() end
+local resetCar: () -> () = function() end
 -- Each faded part's transparencies from before it faded, to fade back to.
 local unfaded: { [Instance]: { [string]: number } } = {}
 local getCar: () -> () = function() end
@@ -155,6 +157,12 @@ local function build(): Parts
 	UiStyle.corner(tray, 12)
 	UiStyle.stroke(tray, 3, UiStyle.Ink, true)
 
+	local reset = sticker("Reset", tray, "RESET")
+	reset.Activated:Connect(function()
+		setTray(false)
+		resetCar()
+	end)
+
 	local exit = sticker("ExitCar", tray, "EXIT CAR")
 	exit.Activated:Connect(function()
 		setTray(false)
@@ -181,7 +189,7 @@ local function build(): Parts
 		trayOpen = false
 		place()
 	end)
-	return { gui = gui, menu = menu, menuBadge = menuBadge, car = car, exit = exit, tray = tray }
+	return { gui = gui, menu = menu, menuBadge = menuBadge, car = car, reset = reset, exit = exit, tray = tray }
 end
 
 local function ensure(): Parts
@@ -272,6 +280,8 @@ function place()
 			cell(b)
 		end
 	end
+	p.reset.Visible = driving
+	cell(p.reset)
 	p.exit.Visible = driving
 	cell(p.exit)
 	local y = TRAY_GAP + math.ceil(count / 2) * (TRAY_ITEM.Y + TRAY_GAP)
@@ -336,16 +346,18 @@ function TopBar.addSquad(label: TextLabel)
 	place()
 end
 
--- What EXIT CAR and CAR do: get out of the car, and get a car (Z).
-function TopBar.start(onExitCar: () -> (), onGetCar: () -> ())
+-- What RESET, EXIT CAR, and CAR do: reset the car (R), get out of it, and get
+-- a car (Z).
+function TopBar.start(onReset: () -> (), onExitCar: () -> (), onGetCar: () -> ())
+	resetCar = onReset
 	exitCar = onExitCar
 	getCar = onGetCar
 	ensure()
 	place()
 end
 
--- Whether the player is driving: EXIT CAR shows in the tray, CAR in the row
--- on foot.
+-- Whether the player is driving: RESET and EXIT CAR show in the tray, CAR in
+-- the row on foot.
 function TopBar.setDriving(on: boolean)
 	driving = on
 	if not on then

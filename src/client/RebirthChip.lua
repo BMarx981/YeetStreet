@@ -8,19 +8,18 @@
 -- Reads the Cash, CarsOwned, and Rebirths attributes Garage sets; a new
 -- rebirth starts it over, undismissed. What a tap does is up to its owner
 -- (GarageMenu), which can show a refused rebirth's reason on the chip.
--- On the phone layout (UiStyle.compact) the touch buttons fill the right
--- side, so a smaller chip sits top middle, and it hides while a menu or the
--- run card is up, and in clean flight mode (CleanFlight).
+-- On the phone layout (UiStyle.compact) a big chip would cover the car, so a
+-- small one sits in the timer column at the top left (TimerChip) instead: the
+-- percent and an x, or a small REBIRTH! button. Like the timer chips, it
+-- hides in clean flight mode and during replays.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Rebirth = require(ReplicatedStorage.Rebirth)
 local Tuning = require(ReplicatedStorage.Tuning)
-local CleanFlight = require(script.Parent.CleanFlight)
-local Hud = require(script.Parent.Hud)
+local TimerChip = require(script.Parent.TimerChip)
 local UiStyle = require(script.Parent.UiStyle)
 
 local RebirthChip = {}
@@ -34,6 +33,9 @@ export type Chip = {
 local C = Tuning.RebirthChip
 local HEIGHT = 64
 local BAR_HEIGHT = 12
+local MINI_HEIGHT = 30 -- the phone chip, as tall as a timer chip
+local MINI_ORDER = 3 -- under the streak, event, and golden chips
+local MINI_ICON = "🔁"
 local FILL = TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 
 local player = Players.LocalPlayer :: Player
@@ -62,8 +64,6 @@ function RebirthChip.new(parent: Instance, onTap: (problem: (string) -> ()) -> (
 	holder.Size = UDim2.fromOffset(C.Width, HEIGHT)
 	holder.BackgroundTransparency = 1
 	holder.Parent = gui
-	local scale = Instance.new("UIScale")
-	scale.Parent = holder
 
 	-- The progress chip.
 	local progress = Instance.new("Frame")
@@ -144,21 +144,66 @@ function RebirthChip.new(parent: Instance, onTap: (problem: (string) -> ()) -> (
 	problemLine.TextWrapped = true
 	problemLine.Visible = false
 
-	-- On the right on computers, top middle on the phone layout, with the
-	-- problem line under it lined up the same way.
-	UiStyle.onLayout(function(compact: boolean)
-		holder.AnchorPoint = if compact then Vector2.new(0.5, 0) else Vector2.new(1, 0.5)
-		holder.Position = if compact then UDim2.new(0.5, 0, 0, C.CompactTop) else UDim2.new(1, -16, C.Height, 0)
-		scale.Scale = if compact then C.CompactScale else 1
-		problemLine.AnchorPoint = if compact then Vector2.new(0.5, 0) else Vector2.new(1, 0)
-		problemLine.Position = if compact then UDim2.new(0.5, 0, 1, 6) else UDim2.new(1, 0, 1, 6)
-		problemLine.TextXAlignment = if compact then Enum.TextXAlignment.Center else Enum.TextXAlignment.Right
-	end)
+	-- On the right, with the problem line under it.
+	holder.AnchorPoint = Vector2.new(1, 0.5)
+	holder.Position = UDim2.new(1, -16, C.Height, 0)
+	problemLine.AnchorPoint = Vector2.new(1, 0)
+	problemLine.Position = UDim2.new(1, 0, 1, 6)
+	problemLine.TextXAlignment = Enum.TextXAlignment.Right
 
-	-- On the phone layout, menus and the run card show where the chip sits.
-	RunService.Heartbeat:Connect(function()
-		holder.Visible = not (CleanFlight.active() or UiStyle.compact() and (UiStyle.panelOpen() or Hud.cardShowing()))
-	end)
+	-- The phone chip: the percent and an x.
+	local mini = Instance.new("Frame")
+	mini.Name = "Rebirth"
+	mini.BackgroundColor3 = UiStyle.Ink
+	mini.BackgroundTransparency = 0.25
+	mini.Size = UDim2.fromOffset(0, MINI_HEIGHT)
+	mini.AutomaticSize = Enum.AutomaticSize.X
+	mini.Visible = false
+	UiStyle.corner(mini, 8)
+	local miniPadding = Instance.new("UIPadding")
+	miniPadding.PaddingLeft = UDim.new(0, 8)
+	miniPadding.PaddingRight = UDim.new(0, 3)
+	miniPadding.Parent = mini
+	local miniList = Instance.new("UIListLayout")
+	miniList.FillDirection = Enum.FillDirection.Horizontal
+	miniList.VerticalAlignment = Enum.VerticalAlignment.Center
+	miniList.SortOrder = Enum.SortOrder.LayoutOrder
+	miniList.Padding = UDim.new(0, 6)
+	miniList.Parent = mini
+	local miniPercent = UiStyle.text("Percent", mini, 20, true)
+	miniPercent.TextColor3 = UiStyle.Yellow
+	miniPercent.Size = UDim2.fromOffset(0, MINI_HEIGHT)
+	miniPercent.AutomaticSize = Enum.AutomaticSize.X
+	miniPercent.LayoutOrder = 1
+	local miniClose = close:Clone()
+	miniClose.Size = UDim2.fromOffset(24, 24)
+	miniClose.LayoutOrder = 2
+	miniClose.Parent = mini
+	TimerChip.add(mini, MINI_ORDER)
+
+	-- And the small REBIRTH! button it pops into, with a refused rebirth's
+	-- reason beside it.
+	local miniReady = Instance.new("Frame")
+	miniReady.Name = "RebirthReady"
+	miniReady.BackgroundTransparency = 1
+	miniReady.Size = UDim2.fromOffset(0, MINI_HEIGHT)
+	miniReady.AutomaticSize = Enum.AutomaticSize.X
+	miniReady.Visible = false
+	local readyList = miniList:Clone()
+	readyList.Parent = miniReady
+	local miniButton = UiStyle.sticker("Rebirth", miniReady, "REBIRTH!")
+	miniButton.TextSize = 18
+	miniButton.Size = UDim2.fromOffset(110, MINI_HEIGHT)
+	miniButton.BackgroundColor3 = UiStyle.Red
+	miniButton.TextColor3 = Color3.new(1, 1, 1)
+	miniButton.LayoutOrder = 1
+	UiStyle.springy(miniButton)
+	local miniProblem = UiStyle.text("Problem", miniReady, 15, true)
+	miniProblem.Size = UDim2.fromOffset(0, MINI_HEIGHT)
+	miniProblem.AutomaticSize = Enum.AutomaticSize.X
+	miniProblem.LayoutOrder = 2
+	miniProblem.Visible = false
+	TimerChip.add(miniReady, MINI_ORDER)
 
 	local dismissed = false
 	local shown: Rebirth.ChipState = "Hidden"
@@ -172,23 +217,30 @@ function RebirthChip.new(parent: Instance, onTap: (problem: (string) -> ()) -> (
 		end
 		local done = Rebirth.progress(owned(), number("Cash"), rebirths, Tuning.Ladder, Tuning.Rebirth)
 		local state = Rebirth.chip(done, dismissed, C.ShowAt)
+		local compact = UiStyle.compact()
+		holder.Visible = not compact
 		progress.Visible = state == "Progress"
 		button.Visible = state == "Ready"
-		button.Active = state == "Ready"
+		button.Active = state == "Ready" and not compact
+		mini.Visible = compact and state == "Progress"
+		miniReady.Visible = compact and state == "Ready"
+		miniButton.Active = state == "Ready" and compact
 		TweenService:Create(fill, FILL, { Size = UDim2.fromScale(done, 1) }):Play()
 		percent.Text = `{Rebirth.percent(done)}%`
+		miniPercent.Text = `{MINI_ICON} {Rebirth.percent(done)}%`
 		pay.Text = `x{Rebirth.payMultiplier(rebirths + 1, Tuning.Rebirth)} run pay`
 		if state ~= shown then
 			if state == "Ready" then
-				UiStyle.bounce(button)
+				UiStyle.bounce(if compact then miniReady else button)
 				UiStyle.play("Open")
 			elseif state == "Progress" then
-				UiStyle.bounce(progress)
+				UiStyle.bounce(if compact then mini else progress)
 			end
 			shown = state
 		end
 		if state == "Hidden" then
 			problemLine.Visible = false
+			miniProblem.Visible = false
 		end
 	end
 
@@ -198,35 +250,47 @@ function RebirthChip.new(parent: Instance, onTap: (problem: (string) -> ()) -> (
 		local at = problemAt
 		problemLine.Text = text
 		problemLine.Visible = true
-		UiStyle.shake(button)
+		miniProblem.Text = text
+		miniProblem.Visible = true
+		UiStyle.shake(if UiStyle.compact() then miniButton else button)
 		task.delay(C.ProblemTime, function()
 			if problemAt == at then
 				problemLine.Visible = false
+				miniProblem.Visible = false
 			end
 		end)
 	end
 
-	close.Activated:Connect(function()
+	local function dismiss()
 		dismissed = true
 		UiStyle.play("Close")
 		refresh()
-	end)
-	button.Activated:Connect(function()
-		if button.Active then
-			onTap(problem)
-		end
-	end)
+	end
+	close.Activated:Connect(dismiss)
+	miniClose.Activated:Connect(dismiss)
+	for _, b in { button, miniButton } do
+		b.Activated:Connect(function()
+			if b.Active then
+				onTap(problem)
+			end
+		end)
+	end
 	for _, name in { "Cash", "CarsOwned", "Rebirths" } do
 		player:GetAttributeChangedSignal(name):Connect(refresh)
 	end
-	refresh()
+	-- Again whenever the layout switches between phone and computer.
+	UiStyle.onLayout(function()
+		refresh()
+	end)
 
 	-- A ready button bounces now and then, so it gets noticed.
 	task.spawn(function()
 		while true do
 			task.wait(C.PulseEvery)
-			if button.Visible then
+			if button.Visible and holder.Visible then
 				UiStyle.pulse(button)
+			elseif miniReady.Visible then
+				UiStyle.pulse(miniButton)
 			end
 		end
 	end)

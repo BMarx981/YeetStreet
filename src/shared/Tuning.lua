@@ -1003,10 +1003,6 @@ Tuning.RebirthChip = {
 	Width = 220, -- pixels
 	ProblemTime = 3, -- seconds a refused rebirth's reason shows on the chip
 	PulseEvery = 5, -- seconds between bounces of the ready REBIRTH button
-	-- On the phone layout (Layout): how far below the top of the screen it
-	-- starts, under the speed readout, and how much smaller it is drawn.
-	CompactTop = 70,
-	CompactScale = 0.8,
 }
 
 -- The phone layout (Layout.compact): touch screens, and screens shorter than
@@ -1017,8 +1013,7 @@ Tuning.Layout = {
 	-- The drive pad (TouchControls) scales with the screen height
 	-- (Layout.padScale): full size at PadHeight, never bigger than PadMaxScale,
 	-- and its smallest button never under MinButton points, unless the right
-	-- stack needs smaller to fit under RESET (the 338 tall Android phones in a
-	-- PlaneCar or HeliCar).
+	-- stack needs smaller to fit under the top bar.
 	PadHeight = 500,
 	PadMaxScale = 1,
 	MinButton = 44,
