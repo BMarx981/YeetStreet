@@ -1,16 +1,16 @@
 --!strict
 -- TouchControls (ModuleScript) -> StarterPlayerScripts.TouchControls
 -- On screen buttons for phones and tablets, placed for thumbs. Left thumb
--- works the stick and rolls, right thumb works gas, brake, and jets.
+-- works jets, fire, and roll, right thumb works the stick.
 --
 -- Each button counts the touches currently on it, so two fingers on one button
 -- and a finger sliding off do not leave it stuck down. A press ends when the
 -- touch's InputObject changes to End or Cancel, wherever the finger is.
 --
--- The stick (TouchStick) steers sideways and pitches up and down, the same as
--- the gamepad's left stick. One touch holds it at a time, and it reads from
--- where that thumb landed, so a thumb off the middle doesn't steer until it
--- moves. The knob shows how far it has moved.
+-- The stick (TouchStick) works like W, A, S, and D: sideways steers, any push
+-- up is gas and any push down is brake. One touch holds it at a time, and it
+-- reads from where that thumb landed, so a thumb off the middle doesn't drive
+-- until it moves. The knob shows how far it has moved.
 --
 -- The WINGS and FIRE buttons show only while the car is a PlaneCar
 -- (showPlane). In a HeliCar (showHeli), WINGS shows as ROTOR, and the roll
@@ -40,13 +40,13 @@ local KNOB_SIZE = 56
 local TEXT_SIZE = 20
 local CORNER = 18
 local RESET_GAP = 8 -- points between RESET and the top bar, and under RESET
+local STICK_EDGE = 24 -- points from the stick to the right and bottom edges
 
 local TouchControls = {}
 
 export type Frame = {
 	steer: number,
 	throttle: number,
-	pitch: number, -- the stick's up and down, up positive like Thumbstick1
 	roll: number,
 	jet: boolean,
 	reset: boolean,
@@ -68,50 +68,36 @@ local BUTTONS: { ButtonSpec } = {
 		name = "RollLeft",
 		label = "ROLL <",
 		anchor = Vector2.new(0, 1),
-		position = UDim2.new(0, 24, 1, -156),
+		position = UDim2.new(0, 24, 1, -126),
 		size = UDim2.fromOffset(96, 56),
 	},
 	{
 		name = "RollRight",
 		label = "ROLL >",
 		anchor = Vector2.new(0, 1),
-		position = UDim2.new(0, 132, 1, -156),
+		position = UDim2.new(0, 132, 1, -126),
 		size = UDim2.fromOffset(96, 56),
-	},
-	{
-		name = "Gas",
-		label = "GAS",
-		anchor = Vector2.new(1, 1),
-		position = UDim2.new(1, -24, 1, -24),
-		size = UDim2.fromOffset(110, 110),
-	},
-	{
-		name = "Brake",
-		label = "BRAKE",
-		anchor = Vector2.new(1, 1),
-		position = UDim2.new(1, -146, 1, -24),
-		size = UDim2.fromOffset(90, 90),
 	},
 	{
 		name = "Jet",
 		label = "JETS",
-		anchor = Vector2.new(1, 1),
-		position = UDim2.new(1, -24, 1, -146),
+		anchor = Vector2.new(0, 1),
+		position = UDim2.new(0, 24, 1, -24),
 		size = UDim2.fromOffset(110, 90),
+	},
+	{
+		name = "Fire",
+		label = "FIRE",
+		anchor = Vector2.new(0, 1),
+		position = UDim2.new(0, 146, 1, -24),
+		size = UDim2.fromOffset(90, 90),
 	},
 	{
 		name = "Wings",
 		label = "WINGS",
 		anchor = Vector2.new(1, 1),
-		position = UDim2.new(1, -24, 1, -248),
+		position = UDim2.new(1, -24, 1, -156),
 		size = UDim2.fromOffset(110, 56),
-	},
-	{
-		name = "Fire",
-		label = "FIRE",
-		anchor = Vector2.new(1, 1),
-		position = UDim2.new(1, -146, 1, -126),
-		size = UDim2.fromOffset(90, 90),
 	},
 	{
 		name = "Reset",
@@ -256,8 +242,8 @@ local function buildStick(parent: Instance)
 	local base = Instance.new("TextButton")
 	base.Name = "Stick"
 	base.Text = ""
-	base.AnchorPoint = Vector2.new(0, 1)
-	base.Position = UDim2.new(0, 24, 1, -24)
+	base.AnchorPoint = Vector2.new(1, 1)
+	base.Position = UDim2.new(1, -STICK_EDGE, 1, -STICK_EDGE)
 	base.Size = UDim2.fromOffset(size, size)
 	base.AutoButtonColor = false
 	base.BackgroundColor3 = Color3.fromRGB(20, 20, 28)
@@ -332,14 +318,14 @@ local function scaled(dim: UDim, scale: number): UDim
 end
 
 -- Sizes the pad for the screen and the car's buttons, and puts RESET under
--- the top bar. The right stack (up to WINGS when it shows, else JETS) must
--- fit under RESET.
+-- the top bar. The right stack (up to WINGS when it shows, else the stick)
+-- must fit under RESET.
 local function place(screen: ScreenGui)
 	local height = screen.AbsoluteSize.Y
 	local inset = GuiService:GetGuiInset()
 	local resetTop = inset.Y + RESET_GAP
 	local room = height - resetTop - SPECS.Reset.size.Y.Offset - RESET_GAP
-	local stack = reach(if planeShown or heliShown then "Wings" else "Jet")
+	local stack = if planeShown or heliShown then reach("Wings") else STICK_EDGE + 2 * STICK.StickRadius
 	local scale = Layout.padScale(height, SMALLEST, stack, room, Tuning.Layout)
 
 	for _, spec in BUTTONS do
@@ -364,7 +350,7 @@ local function place(screen: ScreenGui)
 	local base = screen:FindFirstChild("Stick")
 	if base and base:IsA("GuiObject") then
 		local size = 2 * stickTuning.StickRadius
-		base.Position = UDim2.new(0, 24 * scale, 1, -24 * scale)
+		base.Position = UDim2.new(1, -STICK_EDGE * scale, 1, -STICK_EDGE * scale)
 		base.Size = UDim2.fromOffset(size, size)
 	end
 	local dot = knob
@@ -453,11 +439,10 @@ end
 
 function TouchControls.read(): Frame
 	local offset = stickAt - stickFrom
-	local steer, pitch = TouchStick.axes(offset.X, offset.Y, stickTuning)
+	local steer, throttle = TouchStick.axes(offset.X, offset.Y, stickTuning)
 	return {
 		steer = steer,
-		throttle = InputAxes.fromKeys(isDown("Brake"), isDown("Gas")),
-		pitch = pitch,
+		throttle = throttle,
 		roll = InputAxes.fromKeys(isDown("RollLeft"), isDown("RollRight")),
 		jet = isDown("Jet"),
 		reset = isDown("Reset"),

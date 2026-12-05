@@ -37,7 +37,7 @@ local Controls = {}
 export type Frame = {
 	steer: number,
 	throttle: number,
-	pitch: number, -- gamepad and touch sticks only; the controller adds throttle in the air
+	pitch: number, -- gamepad stick only; the controller adds throttle in the air
 	roll: number,
 	jet: boolean,
 	reset: boolean,
@@ -119,7 +119,7 @@ function Controls.read(): Frame
 			gas - brake,
 			touch.throttle,
 		}),
-		pitch = InputAxes.combine({ stickY, touch.pitch }),
+		pitch = stickY,
 		roll = InputAxes.combine({
 			InputAxes.fromKeys(key({ K.Q }), key({ K.E })),
 			InputAxes.fromKeys(padRollLeft, padRollRight),

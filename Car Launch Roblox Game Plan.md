@@ -792,7 +792,7 @@ The Dec 3 phone layout pass fixed the run card, the rebirth chip, and the timer 
 Picks (Dec 4):
 
 - **Top bar on phones:** GARAGE plus one MENU button. MENU opens a small tray with TELEPORT, DAILY, INVITE, CONTROLS, and REPLAY, and shows the DAILY "!" badge. Computers keep the row as it is.
-- **Thumbstick:** a stick at the bottom left replaces the < and > buttons. Sideways steers. Up and down tip the nose in the air, the same as the gamepad's left stick.
+- **Thumbstick:** a stick at the bottom right replaces the < and >, GAS, and BRAKE buttons, and works like W, A, S, and D. Sideways steers. Any push up is full gas and any push down full brake, so straight left or right is A or D alone, and in the air up and down tip the nose the same as W and S. JETS and FIRE move to the bottom left, under the roll buttons, and WINGS sits above the stick. (Changed Dec 5 after step 6: the stick first went bottom left, next to GAS and BRAKE.)
 - **ROLL only in the air:** the roll buttons hide on the ground. A HeliCar keeps DOWN and UP, since UP lifts it off.
 - **Scale to the screen:** drive buttons size from the screen height, never under 44 points, and stay inside the safe area. RESET moves to the top right under MENU, clear of WINGS.
 - **Clean flight mode on phones:** in the air, the rebirth chip, timer chips, squad label, and bones hide, and the top bar fades. Fuel, cash, the live score, and trick popups stay. Everything comes back after landing, with a short delay each way so small hops don't make the screen flicker.
@@ -814,7 +814,7 @@ Checked by screenshot in the device simulator on an iPhone SE-size phone, the iP
 
 To playtest, since feel can't be unit tested:
 
-- Stick size about 60 points with a 0.15 deadzone to start. Try deadzones from 0.1 to 0.25.
+- Stick size about 60 points with a 0.15 deadzone to start. Try deadzones from 0.1 to 0.25. The deadzone also sets the band around straight sideways that only steers: about 9 degrees each way at a full push.
 - The roll buttons hide 0.3 seconds after landing.
 - Clean flight mode starts 0.4 seconds into the air and ends 0.6 seconds after landing.
 - FrogCar jumps, PlaneCar WINGS and FIRE, and HeliCar ROTOR, DOWN, and UP all still work.
