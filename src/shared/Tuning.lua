@@ -5006,6 +5006,15 @@ Tuning.LagoonSounds = {
 	UnderJungle = 0.2,
 }
 
+-- Downtown's city sound (CitySound): a loop that fades in over Fade seconds
+-- while the camera is over the City area and out when it leaves, quieter
+-- high above the rooftops (Ambience.heightShare, heights above the floor).
+Tuning.CitySounds = {
+	City = { Id = "rbxassetid://9112891671", Volume = 0.25 }, -- Urban Traffic 3
+	Fade = 1.5,
+	Height = { Full = 300, Quiet = 900, Least = 0.3 },
+}
+
 -- The first-session tutorial (Tutorial, TutorialHints). One prompt shows at a
 -- time, naming the player's own controls. The arrow floats Arrow.Height above
 -- the start of the hub ramp while the player should head for it.
