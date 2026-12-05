@@ -821,6 +821,22 @@ To playtest, since feel can't be unit tested:
 
 After publishing, a short session on a real phone checks the safe area and the stick by hand.
 
+All 9 steps done Dec 5, checked in Studio Play on the iPhone 17 Pro, the Galaxy A06, an iPhone 7 (the SE size), an iPad, and Brian's Mac window. Found along the way:
+
+- After step 6 the stick moved to the bottom right and became W, A, S, and D: any push up is full gas, any push down full brake, and sideways steers. GAS and BRAKE went away, and JETS and FIRE moved to the bottom left. The deadzone leaves a band of about 9 degrees each side of straight sideways that only steers.
+- ScreenInsets: IgnoreGuiInset already switches a ScreenGui to DeviceSafeInsets, which keeps clear of the notch. TouchControls now sets it by name.
+- On the 338 tall Android phones (Galaxy A06 and the like), WINGS and ROTOR can't stay 44 points and clear RESET, so the pad shrinks to fit there (Brian's pick).
+- The MENU tray is two columns, so it fits under the top bar on the A06 with REPLAY and the squad label showing.
+- Grinding is part of a run, so the grind bar sits under the live score, not right under the fuel bar.
+- On phones the tutorial and upgrade prompts step aside while the short run card is up.
+- The admin command bar focused its text box at every join, which opened the phone keyboard for admins. It no longer does on touch screens.
+- The tutorial's touch lines named GAS, BRAKE, and < and >. They now name the stick.
+
+Still open:
+
+- On 666 wide phones (iPhone 7 and SE), RESET covers the end of the cash number.
+- Not checked: a real phone on a live server, MENU's "!" badge when the daily reward is ready, and REPLAY in the tray.
+
 ## VR
 
 Players in a headset hold a steering wheel in front of them and drive and fly from the driver's seat. A check of the code on Dec 4 found:
@@ -894,7 +910,7 @@ Nothing past M0 starts until flight feels fun with one car and one ramp.
 | M4 Obby | Obby world 1 with checkpoints | 20 stages clearable with mid tier jets | Done Dec 1. Signed off by Brian |
 | M5 Social | Leaderboards, replays, launcher record signs | Other players can watch your best run | Done Dec 1. Signed off by Brian with replays of your own runs, global leaderboards, and launcher record signs. Watching other players' runs and callout banners were dropped |
 | M6 Rebirth | Rebirth flow, rebirth cars, obby world 2 | A full rebirth cycle works end to end | Built: rebirth, pay multiplier, rebirth cars, trails, nameplate, and rebirth board. Done Dec 2. Signed off by Brian after a scripted full cycle (rebirths 1 to 5, one button fix) and the rebirth chip. Obby world 2 waits until later |
-| M7 Launch | Polish, icon, thumbnails, mobile testing | Public release | Public, open to all ages by Dec 2. Icon and thumbnails done. Release fixes Dec 2 (filtered :global, admins by UserId, failed load and leave save). Phone layout pass started Dec 3. Phone controls planned Dec 4. VR planned Dec 4 |
+| M7 Launch | Polish, icon, thumbnails, mobile testing | Public release | Public, open to all ages by Dec 2. Icon and thumbnails done. Release fixes Dec 2 (filtered :global, admins by UserId, failed load and leave save). Phone layout pass started Dec 3. Phone controls planned Dec 4, done Dec 5. VR planned Dec 4 |
 
 ### Built outside the milestones
 

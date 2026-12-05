@@ -88,13 +88,39 @@ local GAMEPAD: { Group } = {
 
 local TOUCH: { Group } = {
 	{
-		title = "TOUCH",
+		title = "GET GOING",
 		rows = {
-			{ key = "< / >", what = "Steer, and turn in the air" },
-			{ key = "GAS / BRAKE", what = "Drive, and tip the nose in the air" },
-			{ key = "JETS", what = "Boost (uses fuel)" },
-			{ key = "ROLL", what = "Roll in the air" },
+			{ key = "CAR", what = "Get your car (when on foot)" },
+			{ key = "EXIT CAR", what = "Hop out of your car (in MENU)" },
 			{ key = "RESET", what = "Reset your car" },
+		},
+	},
+	{
+		title = "DRIVING",
+		rows = {
+			{ key = "STICK UP", what = "Gas" },
+			{ key = "STICK DOWN", what = "Brake, then back up" },
+			{ key = "STICK < / >", what = "Steer" },
+			{ key = "JETS", what = "Jets (uses fuel)" },
+		},
+	},
+	{
+		title = "IN THE AIR",
+		rows = {
+			{ key = "STICK UP", what = "Tip the nose down" },
+			{ key = "STICK DOWN", what = "Tip the nose up" },
+			{ key = "STICK < / >", what = "Turn left and right" },
+			{ key = "ROLL < / >", what = "Roll" },
+			{ key = "JETS", what = "Jets" },
+		},
+	},
+	{
+		title = "MORE",
+		rows = {
+			{ key = "MENU", what = "Teleport, daily, invite, replay" },
+			{ key = "GARAGE", what = "Upgrades and cars" },
+			{ key = "WINGS", what = "Wings or rotor (special cars)" },
+			{ key = "FIRE", what = "Fire (PlaneCar)" },
 		},
 	},
 }

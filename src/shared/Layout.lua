@@ -6,7 +6,7 @@
 -- The phone layout keeps the right side clear for the touch buttons: the
 -- rebirth chip and a short run card sit top middle, and the timer chips at
 -- the top left. Tablets get it too, since the full run card covers their
--- JETS and GAS buttons. Computers get it only in a short window.
+-- drive buttons. Computers get it only in a short window.
 --
 -- Also the drive pad's size on a touch screen (padScale), and when the
 -- phone's clean flight mode is on (stepFlying).

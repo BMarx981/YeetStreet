@@ -5030,18 +5030,18 @@ Tuning.Tutorial = {
 	FinishTime = 5, -- seconds the last line shows
 	Arrow = { X = 0, Z = Tuning.TestPark.RampStartZ, Height = 30 },
 	Text = {
-		Drive = { Keyboard = "Hold W to drive", Gamepad = "Hold RT to drive", Touch = "Hold GAS to drive" },
+		Drive = { Keyboard = "Hold W to drive", Gamepad = "Hold RT to drive", Touch = "Push the stick up to drive" },
 		Ramp = {
 			Keyboard = "Steer with A and D. Hit the ramp!",
 			Gamepad = "Steer with the left stick. Hit the ramp!",
-			Touch = "Steer with < and >. Hit the ramp!",
+			Touch = "Steer with the stick. Hit the ramp!",
 		},
 		Again = { Keyboard = "Hit the ramp again!", Gamepad = "Hit the ramp again!", Touch = "Hit the ramp again!" },
 		Jets = { Keyboard = "Hold SHIFT for jets!", Gamepad = "Hold A for jets!", Touch = "Hold JETS!" },
 		Tilt = {
 			Keyboard = "A and D spin. W and S tip the nose.",
 			Gamepad = "The left stick spins and tips the nose.",
-			Touch = "< and > spin. GAS and BRAKE tip the nose.",
+			Touch = "The stick spins and tips the nose.",
 		},
 		Land = {
 			Keyboard = "Land it or crash it. Both pay!",
