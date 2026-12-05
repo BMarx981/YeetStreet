@@ -21,19 +21,41 @@ Check.test("a screen shorter than CompactHeight gets the phone layout without to
 	Check.eq(Layout.compact(false, 1080, T), false, "computer")
 end)
 
+-- A stack with plenty of room, so only the height and MinButton matter.
+local function scale(height: number, smallest: number): number
+	return Layout.padScale(height, smallest, 100, math.huge, T)
+end
+
 Check.test("padScale follows the screen height", function()
-	Check.near(Layout.padScale(500, 56, T), 1, "at PadHeight")
-	Check.near(Layout.padScale(400, 56, T), 0.8, "shorter screen")
+	Check.near(scale(500, 56), 1, "at PadHeight")
+	Check.near(scale(400, 56), 0.8, "shorter screen")
 end)
 
 Check.test("padScale stops at PadMaxScale on tall screens", function()
-	Check.near(Layout.padScale(1000, 56, T), 1, "tablet")
+	Check.near(scale(1000, 56), 1, "tablet")
 end)
 
 Check.test("padScale keeps the smallest button at least MinButton", function()
-	Check.near(Layout.padScale(300, 56, T), 44 / 56, "tiny screen")
-	Check.near(Layout.padScale(300, 56, T) * 56, 44, "smallest button")
-	Check.near(Layout.padScale(300, 88, T), 0.6, "floor not reached")
+	Check.near(scale(300, 56), 44 / 56, "tiny screen")
+	Check.near(scale(300, 56) * 56, 44, "smallest button")
+	Check.near(scale(300, 88), 0.6, "floor not reached")
+end)
+
+Check.test("padScale shrinks the stack to fit its room", function()
+	-- 400 tall scales 0.8, which makes a 304 stack 243: too tall for 220.
+	Check.near(Layout.padScale(400, 56, 304, 220, T), 220 / 304, "fits")
+	Check.near(Layout.padScale(400, 56, 304, 260, T), 0.8, "already fits")
+end)
+
+Check.test("fitting the room wins over MinButton", function()
+	-- 338 tall would be held at 44 / 56, but the stack only has 220.
+	local s = Layout.padScale(338, 56, 304, 220, T)
+	Check.near(s, 220 / 304, "scale")
+	Check.eq(s * 56 < 44, true, "smallest button under MinButton")
+end)
+
+Check.test("padScale never grows past PadMaxScale to fill the room", function()
+	Check.near(Layout.padScale(1000, 56, 304, 900, T), 1, "tablet")
 end)
 
 local function run(state: Layout.Flying, airborne: boolean, seconds: number, step: number?): Layout.Flying

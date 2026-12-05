@@ -1016,7 +1016,9 @@ Tuning.Layout = {
 	CompactHeight = 450,
 	-- The drive pad (TouchControls) scales with the screen height
 	-- (Layout.padScale): full size at PadHeight, never bigger than PadMaxScale,
-	-- and its smallest button never under MinButton points.
+	-- and its smallest button never under MinButton points, unless the right
+	-- stack needs smaller to fit under RESET (the 338 tall Android phones in a
+	-- PlaneCar or HeliCar).
 	PadHeight = 500,
 	PadMaxScale = 1,
 	MinButton = 44,

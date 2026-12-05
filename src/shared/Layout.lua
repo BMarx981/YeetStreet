@@ -39,10 +39,13 @@ function Layout.compact(touch: boolean, height: number, tuning: Tuning): boolean
 end
 
 -- How much to scale the drive pad on a screen this tall. `smallest` is the
--- smallest button's size at scale 1, which never ends up under MinButton.
-function Layout.padScale(height: number, smallest: number, tuning: Tuning): number
+-- smallest button's size at scale 1, kept at least MinButton. `stack` is the
+-- tallest column's height at scale 1, which must fit in the `room` it has;
+-- fitting wins over MinButton.
+function Layout.padScale(height: number, smallest: number, stack: number, room: number, tuning: Tuning): number
 	local scale = math.min(height / tuning.PadHeight, tuning.PadMaxScale)
-	return math.max(scale, tuning.MinButton / smallest)
+	scale = math.max(scale, tuning.MinButton / smallest)
+	return math.min(scale, room / stack)
 end
 
 -- One frame of a flying state that follows `airborne` only after it has held

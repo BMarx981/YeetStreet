@@ -19,7 +19,13 @@
 -- The roll buttons show only in the air (step), and hide a moment after
 -- landing (Tuning.Touch.RollButtons), so small bumps don't flash them off. A
 -- HeliCar always shows them, since UP lifts it off the ground.
+--
+-- The sizes below are for a screen PadHeight tall (Tuning.Layout). The pad
+-- scales with the screen (Layout.padScale) and keeps to the device's safe
+-- area, clear of the notch. RESET keeps its size at the top right, under the
+-- top bar, and the right stack shrinks if it needs to fit under it.
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -31,6 +37,9 @@ local Tuning = require(ReplicatedStorage.Tuning)
 
 local STICK = Tuning.Touch
 local KNOB_SIZE = 56
+local TEXT_SIZE = 20
+local CORNER = 18
+local RESET_GAP = 8 -- points between RESET and the top bar, and under RESET
 
 local TouchControls = {}
 
@@ -51,6 +60,7 @@ type ButtonSpec = {
 	anchor: Vector2,
 	position: UDim2,
 	size: UDim2,
+	top: boolean?, -- full size under the top bar, not scaled with the pad
 }
 
 local BUTTONS: { ButtonSpec } = {
@@ -108,9 +118,26 @@ local BUTTONS: { ButtonSpec } = {
 		label = "RESET",
 		anchor = Vector2.new(1, 0),
 		position = UDim2.new(1, -24, 0, 72),
-		size = UDim2.fromOffset(80, 40),
+		size = UDim2.fromOffset(88, 44),
+		top = true,
 	},
 }
+
+local SPECS: { [string]: ButtonSpec } = {}
+-- The smallest pad button at scale 1, kept at least MinButton.
+local SMALLEST = math.huge
+for _, spec in BUTTONS do
+	SPECS[spec.name] = spec
+	if not spec.top then
+		SMALLEST = math.min(SMALLEST, spec.size.X.Offset, spec.size.Y.Offset)
+	end
+end
+
+-- How far up from the bottom of the screen a button reaches, at scale 1.
+local function reach(name: string): number
+	local spec = SPECS[name]
+	return -spec.position.Y.Offset + spec.size.Y.Offset
+end
 
 local touches: { [string]: number } = {}
 local gui: ScreenGui? = nil
@@ -126,6 +153,8 @@ local stickInput: InputObject? = nil
 local stickFrom = Vector2.zero
 local stickAt = Vector2.zero
 local knob: Frame? = nil
+-- The stick's tuning at the pad's scale.
+local stickTuning: TouchStick.Tuning = STICK
 
 -- Sets a button's look for the car being driven, if the button has been built.
 local function setButton(screen: ScreenGui, name: string, visible: boolean, label: string?)
@@ -166,10 +195,10 @@ local function buildButton(parent: Instance, spec: ButtonSpec)
 	button.BackgroundTransparency = 0.45
 	button.TextColor3 = Color3.new(1, 1, 1)
 	button.Font = Enum.Font.GothamBlack
-	button.TextSize = 20
+	button.TextSize = TEXT_SIZE
 	button.Parent = parent
 	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 18)
+	corner.CornerRadius = UDim.new(0, CORNER)
 	corner.Parent = button
 
 	local function refresh()
@@ -208,8 +237,8 @@ local function moveKnob()
 		return
 	end
 	local offset = stickAt - stickFrom
-	if offset.Magnitude > STICK.StickRadius then
-		offset = offset.Unit * STICK.StickRadius
+	if offset.Magnitude > stickTuning.StickRadius then
+		offset = offset.Unit * stickTuning.StickRadius
 	end
 	dot.Position = UDim2.new(0.5, offset.X, 0.5, offset.Y)
 	dot.BackgroundTransparency = if stickInput then 0.1 else 0.5
@@ -298,17 +327,71 @@ local function buildStick(parent: Instance)
 	end)
 end
 
+local function scaled(dim: UDim, scale: number): UDim
+	return UDim.new(dim.Scale, dim.Offset * scale)
+end
+
+-- Sizes the pad for the screen and the car's buttons, and puts RESET under
+-- the top bar. The right stack (up to WINGS when it shows, else JETS) must
+-- fit under RESET.
+local function place(screen: ScreenGui)
+	local height = screen.AbsoluteSize.Y
+	local inset = GuiService:GetGuiInset()
+	local resetTop = inset.Y + RESET_GAP
+	local room = height - resetTop - SPECS.Reset.size.Y.Offset - RESET_GAP
+	local stack = reach(if planeShown or heliShown then "Wings" else "Jet")
+	local scale = Layout.padScale(height, SMALLEST, stack, room, Tuning.Layout)
+
+	for _, spec in BUTTONS do
+		local button = screen:FindFirstChild(spec.name)
+		if not (button and button:IsA("TextButton")) then
+			continue
+		end
+		if spec.top then
+			button.Position = UDim2.new(spec.position.X, UDim.new(0, resetTop))
+			continue
+		end
+		button.Position = UDim2.new(scaled(spec.position.X, scale), scaled(spec.position.Y, scale))
+		button.Size = UDim2.fromOffset(spec.size.X.Offset * scale, spec.size.Y.Offset * scale)
+		button.TextSize = math.floor(TEXT_SIZE * scale + 0.5)
+		local corner = button:FindFirstChildWhichIsA("UICorner")
+		if corner then
+			corner.CornerRadius = UDim.new(0, CORNER * scale)
+		end
+	end
+
+	stickTuning = { StickRadius = STICK.StickRadius * scale, StickDeadzone = STICK.StickDeadzone }
+	local base = screen:FindFirstChild("Stick")
+	if base and base:IsA("GuiObject") then
+		local size = 2 * stickTuning.StickRadius
+		base.Position = UDim2.new(0, 24 * scale, 1, -24 * scale)
+		base.Size = UDim2.fromOffset(size, size)
+	end
+	local dot = knob
+	if dot then
+		dot.Size = UDim2.fromOffset(KNOB_SIZE * scale, KNOB_SIZE * scale)
+	end
+	moveKnob()
+end
+
 local function build(): ScreenGui
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "TouchControls"
 	screen.ResetOnSpawn = false
 	screen.IgnoreGuiInset = true
+	-- Clear of the notch and other cutouts, but under the top bar's space,
+	-- which RESET keeps clear of itself.
+	screen.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 	screen.Parent = (Players.LocalPlayer :: Player):WaitForChild("PlayerGui")
 	buildStick(screen)
 	for _, spec in BUTTONS do
 		buildButton(screen, spec)
 	end
 	showForCar(screen)
+	place(screen)
+	screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		place(screen)
+	end)
 	return screen
 end
 
@@ -339,6 +422,7 @@ function TouchControls.showPlane(shown: boolean)
 	planeShown = shown
 	if gui then
 		showForCar(gui)
+		place(gui)
 	end
 	if not shown then
 		for _, name in PLANE_BUTTONS do
@@ -353,6 +437,7 @@ function TouchControls.showHeli(shown: boolean)
 	heliShown = shown
 	if gui then
 		showForCar(gui)
+		place(gui)
 	end
 end
 
@@ -368,7 +453,7 @@ end
 
 function TouchControls.read(): Frame
 	local offset = stickAt - stickFrom
-	local steer, pitch = TouchStick.axes(offset.X, offset.Y, STICK)
+	local steer, pitch = TouchStick.axes(offset.X, offset.Y, stickTuning)
 	return {
 		steer = steer,
 		throttle = InputAxes.fromKeys(isDown("Brake"), isDown("Gas")),
