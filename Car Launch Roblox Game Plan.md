@@ -846,16 +846,16 @@ Players in a headset hold a steering wheel in front of them and drive and fly fr
 - ChaseCamera rolls in tubes, shakes near top speed, widens the FOV, and punches the zoom on a PERFECT landing. In a headset all of these cause sickness. Eight more modules also take over the camera: EruptionCamera, MissileCamera, TornadoCamera, CrusherCamera, ShredderCamera, SiloTrapsLook, ReplayCamera, and CarPreview.
 - Roblox adds head tracking on top of the script's camera (Camera.HeadLocked, on by default), and VRService:GetUserCFrame gives each hand's position.
 - Not confirmed in the docs: which KeyCodes the Quest 2 controllers report. They are believed to show up as Gamepad1 (trigger as ButtonR2, grip as ButtonR1). If so, today's gamepad code would read them too, and the VR branch must replace it.
-- Quest Link, the way to run Studio Play in a Quest, is Windows only, so tests on Brian's Mac mean publishing and playing on the headset.
+- Quest Link, the way to run Studio Play in a Quest, is Windows only. Spot tests run first in Studio's VR emulation on Brian's Mac (Device Simulator beta, Headset, Meta Quest 2, with the Controller Emulator moving the head and hands), if it works on a Mac. Brian's son has a Windows PC, so comfort and feel checks in a real headset can run there when needed, with Rojo syncing from Brian's Mac. Speed on the Quest 2 by itself still needs a published test place played on the headset.
 
 Picks (Dec 4):
 
 - **Headset:** Quest 2. It is the weakest Quest, so it sets the performance bar of 72 frames a second.
-- **Camera:** the driver's point of view, from the seat.
+- **Camera:** the driver's point of view, from the seat. Players can zoom out to views behind the car.
 - **Wheel:** the grip buttons hold the wheel. Turning it steers on the ground and spins the car in the air, the same as steer does now.
 - **Yoke:** pushing the wheel away is gas on the ground and nose down in the air. Pulling it back is brake or reverse on the ground and nose up in the air. The rest point is where the hands are when they grab the wheel.
 - **Thrusters (Jets):** right trigger.
-- **Other buttons:** right stick left and right rolls (once roll is unlocked), A resets, B fires, X is wings or rotor, Y gets out of the car. The left stick and left trigger are left free.
+- **Other buttons:** right stick left and right rolls (once roll is unlocked), A resets, B fires, X is wings or rotor, Y gets out of the car. Left stick up and down changes the view. The left stick's sideways motion and the left trigger are left free.
 
 Steps, one diff each:
 
@@ -863,7 +863,7 @@ Steps, one diff each:
 2. Pure math with tests: a VrWheel module that turns hand positions and the grab rest point into steer (wheel angle) and throttle (push and pull), with deadzones, full lock, and centering on let go. Numbers go in Tuning.
 3. The VR branch in Controls.read: wheel steer, yoke throttle, right trigger jets, and the button map. It replaces the gamepad read in VR.
 4. A wheel at the hands: client-only and cosmetic, with no collisions, turning with steer and moving with the yoke.
-5. A VrCamera for the driver's seat: one eye point on the shared collision box, so it works for every car. No roll from the camera script, shake, FOV change, hit-stop, or speed lines. The driver's own head and any car parts that block the view hide on that player's screen. The view recenters on sitting, and the edges darken while the car spins fast.
+5. A VrCamera for the driver's seat: one eye point on the shared collision box, so it works for every car. No roll from the camera script, shake, FOV change, hit-stop, or speed lines. The driver's own head and any car parts that block the view hide on that player's screen. The view recenters on sitting, and the edges darken while the car spins fast. Left stick up and down steps between three views: the driver's seat, close behind the car, and far behind it, with a quick fade between them and no smooth zoom. The views behind the car keep the horizon level and follow the car's heading slowly. The wheel stays at the player's hands in every view. The last view picked is kept for the session.
 6. The other eight cameras in VR: each cuts to black and back instead of swooping. The replay watches from a fixed spot near the flight.
 7. HUD and menus: score, combo, and fuel go on a dashboard on the wheel. Menus use Roblox's VR panel and laser pointer and are checked one by one. Touch controls hide, the CONTROLS panel gets a VR page, and tutorial hints name the VR buttons.
 8. A Quest 2 speed pass: frame rate in each park on the headset, a check that streaming is on, and cuts where it drops under 72.
